@@ -2200,6 +2200,7 @@
     state.audioFocusActive = Boolean(active);
     el.playerAudioModeBtn.setAttribute("aria-pressed", String(state.audioFocusActive));
     el.playerAudioModeBtn.classList.toggle("active", state.audioFocusActive);
+    el.stageShell.classList.toggle("audio-active", state.audioFocusActive);
     el.audioFocusCurtain.hidden = !state.audioFocusActive;
 
     if (state.audioFocusActive && state.activeVideo) {

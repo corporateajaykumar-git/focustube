@@ -1852,6 +1852,18 @@ html[data-theme="light"] .icon-moon { display: block; }
   max-width: 440px;
 }
 
+.stage-shell.audio-active .iframe-stage {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stage-shell.audio-active .audio-focus-curtain {
+  position: relative;
+  min-height: 280px;
+}
+
 /* AMOLED Audio Focus Curtain */
 .audio-focus-curtain {
   position: absolute;
@@ -1864,8 +1876,9 @@ html[data-theme="light"] .icon-moon { display: block; }
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 22px;
+  padding: 22px 18px;
   gap: 8px;
+  overflow-y: auto;
 }
 
 .audio-focus-icon {
@@ -1970,6 +1983,8 @@ html[data-theme="light"] .icon-moon { display: block; }
   border-radius: var(--radius-pill);
   background: var(--focus-soft);
   color: var(--focus);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .offline-tag.warn {
@@ -2036,6 +2051,11 @@ html[data-theme="light"] .icon-moon { display: block; }
   .saved-subtabs {
     overflow-x: auto;
     white-space: nowrap;
+    scrollbar-width: none;
+  }
+
+  .saved-subtabs::-webkit-scrollbar {
+    display: none;
   }
 }
 
