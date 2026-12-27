@@ -1,0 +1,33 @@
+{
+  "name": "FocusTube — No-Noise YouTube",
+  "short_name": "FocusTube",
+  "description": "Search YouTube strictly by keyword with zero distraction videos. Toggle Related Categories on demand and filter Long vs Short videos.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0e1014",
+  "theme_color": "#e5484d",
+  "lang": "en",
+  "categories": ["education", "productivity", "video"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
