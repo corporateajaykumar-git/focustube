@@ -11,7 +11,8 @@
     bookmarks: "focustube_bookmarks_v1",
     customVideos: "focustube_custom_videos_v1",
     history: "focustube_history_v1",
-    notes: "focustube_notes_v1"
+    notes: "focustube_notes_v1",
+    autoFullscreen: "focustube_auto_fullscreen_v1"
   };
 
   const DEFAULT_BLOCKED = [
@@ -42,6 +43,7 @@
       tryTopics: "Quick Focus:",
       tabBookmarks: "Bookmarked",
       tabCustom: "Added Links",
+      tabOffline: "Offline Vault",
       tabHistory: "Watch History",
       longSectionLabel: "Long Videos",
       shortSectionLabel: "Short Videos (≤ 60s)",
@@ -49,6 +51,9 @@
       relatedDesc: "Companion topics linked to your search — toggle off anytime to return to exact matches only.",
       hideRelated: "Hide Related",
       openYoutube: "Open on YouTube",
+      fullscreenBtn: "Rotate Fullscreen",
+      audioFocusBtn: "Audio Mode",
+      offlineBtn: "Offline",
       notesLabel: "Focus Notes",
       sameTopicQueue: "More on This Topic",
       settingsTitle: "FocusTube Settings & Live YouTube API",
@@ -57,6 +62,8 @@
       strictnessLabel: "Keyword Strictness Threshold",
       blockedLabel: "Blocked Distraction Keywords",
       blockedHelp: "Comma-separated words. Any video containing these in title or tags is automatically hidden in Strict Focus mode.",
+      autoRotateTitle: "Auto-Fullscreen & Rotate on Play",
+      autoRotateDesc: "Automatically enter fullscreen landscape for Long videos (and portrait for Shorts) when you tap a card on mobile.",
       addModalTitle: "Add YouTube Video or Short",
       addModalSub: "Paste any YouTube watch or Shorts link to save & play without distractions.",
       exactMatches: "Exact Keyword Matches",
@@ -82,6 +89,7 @@
       tryTopics: "Quick Topics:",
       tabBookmarks: "Bookmark Kiye",
       tabCustom: "Mere Links",
+      tabOffline: "Offline Vault",
       tabHistory: "Dekhe Hue",
       longSectionLabel: "Long Videos (Detailed)",
       shortSectionLabel: "Short Videos (≤ 60 sec)",
@@ -89,6 +97,9 @@
       relatedDesc: "Aapke keyword se jude dusre zaroori topics. Sirf exact videos dekhne ke liye upar button off kar dein.",
       hideRelated: "Related Chhupayein",
       openYoutube: "YouTube par Kholen",
+      fullscreenBtn: "Rotate Full",
+      audioFocusBtn: "Audio Mode",
+      offlineBtn: "Offline / DL",
       notesLabel: "Study Notes",
       sameTopicQueue: "Isi Topic Ke Aur Videos",
       settingsTitle: "Settings & Live YouTube Search API",
@@ -97,6 +108,8 @@
       strictnessLabel: "Keyword Strictness (Kitna Exact Chahiye)",
       blockedLabel: "Faltu / Blocked Keywords",
       blockedHelp: "In shabdon wale videos Strict Focus mode mein apne-aap hide ho jayenge.",
+      autoRotateTitle: "Video Chalne par Auto-Rotate Fullscreen",
+      autoRotateDesc: "Mobile par Long video tap karte hi fullscreen landscape (aur Shorts portrait) mein khule.",
       addModalTitle: "Apna YouTube Video ya Short Jodein",
       addModalSub: "Koi bhi YouTube video ya Shorts link paste karein aur bina distraction ke dekhein.",
       exactMatches: "Exact Keyword Videos",
@@ -956,6 +969,7 @@
     customVideos: loadJson(STORAGE_KEYS.customVideos, []),
     history: loadJson(STORAGE_KEYS.history, []),
     notes: loadJson(STORAGE_KEYS.notes, {}),
+    autoFullscreen: localStorage.getItem(STORAGE_KEYS.autoFullscreen) !== "false",
 
     query: "exponential moving average",
     format: "all",           // all | long | short
@@ -965,7 +979,11 @@
     langFilter: "all",       // all | hi | en
     sort: "relevance",       // relevance | duration-desc | duration-asc
     view: "search",          // search | saved
-    savedTab: "bookmarks",   // bookmarks | custom | history
+    savedTab: "bookmarks",   // bookmarks | custom | offline | history
+
+    offlineItems: [],
+    audioFocusActive: false,
+    activeObjectUrl: null,
 
     liveResults: [],
     liveRelatedGroups: [],
@@ -988,7 +1006,8 @@
       "relatedToggleBtn", "relatedCountBadge", "strictModeBtn", "langFilterSelect",
       "sortSelect", "openAddUrlBtn", "relatedShelf", "relatedCategoryChips",
       "topicBar", "quickTopicChips", "feedTitle", "feedSubtitle", "feedStats",
-      "savedSubtabs", "savedTabBookmarks", "savedTabCustom", "savedTabHistory",
+      "savedSubtabs", "savedTabBookmarks", "savedTabCustom", "savedTabOffline", "savedTabHistory",
+      "offlineVaultBar", "offlineStorageInfo", "offlineFileInput", "importOfflineFileBtn",
       "loadingSkeleton", "exactSection", "exactSectionHead", "exactSectionTitle",
       "exactSectionCount", "exactLongBlock", "exactLongLabelRow", "exactLongCount",
       "exactLongGrid", "exactShortBlock", "exactShortLabelRow", "exactShortCount",
@@ -997,14 +1016,19 @@
       "emptyState", "emptyTitle", "emptyDesc", "emptyActions", "toastHost",
       // Player Modal
       "playerModal", "theaterDialog", "playerFormatBadge", "playerCategoryBadge",
-      "playerMatchBadge", "playerSaveBtn", "playerSaveText", "playerExternalLink",
-      "closePlayerBtn", "iframeStage", "playerTitle", "playerChannel", "playerDuration",
+      "playerMatchBadge", "playerFullscreenBtn", "playerAudioModeBtn", "playerOfflineBtn",
+      "playerSaveBtn", "playerSaveText", "playerExternalLink",
+      "closePlayerBtn", "stageShell", "iframeStage", "audioFocusCurtain",
+      "audioCurtainTitle", "audioCurtainSub", "audioCurtainNote", "exitAudioModeBtn", "audioOpenYtBtn",
+      "playerTitle", "playerChannel", "playerDuration",
       "playerLang", "playerDescription", "videoNotesInput", "notesSavedStatus",
       "playerQueueList", "queueCount",
       // Settings Modal
       "settingsModal", "closeSettingsBtn", "apiKeyInput", "toggleApiKeyVisBtn",
       "modalApiBadge", "strictnessRange", "strictnessValue", "blockedWordsInput",
-      "clearApiKeyBtn", "cancelSettingsBtn", "saveSettingsBtn",
+      "autoFullscreenCheck", "clearApiKeyBtn", "cancelSettingsBtn", "saveSettingsBtn",
+      // Offline Options Modal
+      "offlineOptionsModal", "closeOfflineModalBtn", "offlineModalTitle", "offlineModalSub", "offlineModalBody",
       // Add URL Modal
       "addUrlModal", "closeAddUrlBtn", "addUrlForm", "customUrlInput",
       "customTitleInput", "customTopicInput", "customFormatSelect", "cancelAddUrlBtn"
@@ -1234,7 +1258,7 @@
     el.apiStatusDot.classList.toggle("connected", hasKey);
     el.apiStatusLabel.textContent = hasKey ? "Live YT API" : "API Setup";
     el.modalApiBadge.textContent = hasKey ? "Connected" : "Optional";
-    el.savedCount.textContent = String(state.bookmarks.length + state.customVideos.length);
+    el.savedCount.textContent = String(state.bookmarks.length + state.customVideos.length + state.offlineItems.length);
     el.savedNavBtn.classList.toggle("active", state.view === "saved");
     el.savedNavBtn.setAttribute("aria-pressed", String(state.view === "saved"));
   }
@@ -1471,6 +1495,7 @@
       let pool = [];
       if (state.savedTab === "bookmarks") pool = state.bookmarks;
       else if (state.savedTab === "custom") pool = state.customVideos;
+      else if (state.savedTab === "offline") pool = state.offlineItems;
       else pool = state.history;
 
       const filtered = pool.filter((v) => {
@@ -1598,11 +1623,12 @@
     card.setAttribute("role", "button");
     card.setAttribute("aria-label", `Play ${video.title}`);
 
+    const isOffline = Boolean(video.isOfflineLocal);
     const saved = isBookmarked(video.id);
-    const thumbSrc = video.thumbUrl || `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`;
+    const thumbSrc = isOffline ? "" : (video.thumbUrl || `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`);
     const durationText = video.durationLabel || (video.format === "short" ? "Short" : "Video");
-    const matchText = showMatch && video._score ? `${video._score}% match` : "";
-    const langTag = video.lang === "hi" ? "Hindi" : "EN";
+    const matchText = !isOffline && showMatch && video._score ? `${video._score}% match` : "";
+    const langTag = isOffline ? (video.mediaType === "audio" ? "Audio" : "Offline File") : (video.lang === "hi" ? "Hindi" : "EN");
 
     const shortBadgeMap = {
       "Exponential Moving Average": "EMA",
@@ -1611,7 +1637,8 @@
       "Support & Resistance": "S&R",
       "Risk Management": "Risk Mgmt",
       "Stock Fundamentals": "Fundamentals",
-      "Python Programming": "Python"
+      "Python Programming": "Python",
+      "Offline Vault": "OFFLINE"
     };
     const catBadge = video.format === "short"
       ? "SHORT"
@@ -1619,13 +1646,16 @@
 
     card.innerHTML = `
       <div class="thumb-wrap" style="background:${fallbackThumbGradient(video.category)}">
-        <img
-          src="${escapeHtml(thumbSrc)}"
-          alt="${escapeHtml(video.title)}"
-          class="thumb-img"
-          loading="lazy"
-          onerror="this.style.display='none'"
-        />
+        ${isOffline
+          ? `<div class="thumb-fallback" style="align-items:center;justify-content:center;gap:6px;">
+               <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" opacity="0.85">
+                 ${video.mediaType === "audio"
+                   ? `<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>`
+                   : `<rect x="2" y="5" width="20" height="14" rx="2"/><path d="m10 9 5 3-5 3V9Z" fill="currentColor"/>`}
+               </svg>
+               <span style="font-size:11px;opacity:0.8;">${escapeHtml(video.sizeLabel || "Saved locally")}</span>
+             </div>`
+          : `<img src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(video.title)}" class="thumb-img" loading="lazy" onerror="this.style.display='none'" />`}
         <div class="thumb-overlay-gradient"></div>
         <span class="thumb-badge-tl ${video.format === "short" ? "short-badge" : ""}">
           ${escapeHtml(catBadge)}
@@ -1642,21 +1672,28 @@
         <h3 class="card-title">${escapeHtml(video.title)}</h3>
         <div class="card-tags">
           <span class="mini-tag">${langTag}</span>
+          ${isOffline && video.sizeLabel ? `<span class="mini-tag">${escapeHtml(video.sizeLabel)}</span>` : ""}
           ${video.views ? `<span class="mini-tag">${escapeHtml(video.views)}</span>` : ""}
         </div>
         <div class="card-meta-row">
           <span class="card-channel">${escapeHtml(video.channel)}</span>
           <div class="card-actions">
-            <button
-              type="button"
-              class="card-save-btn ${saved ? "saved" : ""}"
-              aria-label="${saved ? "Remove bookmark" : "Bookmark video"}"
-              title="${saved ? "Remove bookmark" : "Save video"}"
-            >
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="${saved ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-              </svg>
-            </button>
+            ${isOffline
+              ? `<button type="button" class="card-dl-btn" title="Download file to device" aria-label="Download file">
+                   <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+                   </svg>
+                 </button>
+                 <button type="button" class="card-del-btn" title="Delete from Offline Vault" aria-label="Delete file">
+                   <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                     <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>
+                   </svg>
+                 </button>`
+              : `<button type="button" class="card-save-btn ${saved ? "saved" : ""}" aria-label="${saved ? "Remove bookmark" : "Bookmark video"}" title="${saved ? "Remove bookmark" : "Save video"}">
+                   <svg viewBox="0 0 24 24" width="15" height="15" fill="${saved ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                     <path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                   </svg>
+                 </button>`}
           </div>
         </div>
       </div>
@@ -1668,7 +1705,17 @@
         toggleBookmark(video);
         return;
       }
-      openPlayer(video, queuePool);
+      if (e.target.closest(".card-dl-btn")) {
+        e.stopPropagation();
+        downloadOfflineFile(video);
+        return;
+      }
+      if (e.target.closest(".card-del-btn")) {
+        e.stopPropagation();
+        deleteOfflineFile(video.id);
+        return;
+      }
+      openPlayer(video, queuePool, { userGesture: true });
     });
 
     card.addEventListener("keydown", (e) => {
@@ -1707,6 +1754,7 @@
 
     // View Chrome Visibility
     el.savedSubtabs.hidden = state.view !== "saved";
+    el.offlineVaultBar.hidden = !(state.view === "saved" && state.savedTab === "offline");
     el.topicBar.hidden = state.view === "saved";
 
     // Saved tab highlights
@@ -1748,11 +1796,14 @@
       const tabNames = {
         bookmarks: t("tabBookmarks"),
         custom: t("tabCustom"),
+        offline: t("tabOffline"),
         history: t("tabHistory")
       };
       el.feedTitle.textContent = tabNames[state.savedTab] || "Saved";
-      el.feedSubtitle.textContent = "Your personal distraction-free library stored in this browser.";
-      el.feedStats.innerHTML = `<span class="stat-pill">${data.exact.length} videos</span>`;
+      el.feedSubtitle.textContent = state.savedTab === "offline"
+        ? "Local videos & audio stored inside your browser (IndexedDB). Plays 100% offline with true screen-off background audio!"
+        : "Your personal distraction-free library stored in this browser.";
+      el.feedStats.innerHTML = `<span class="stat-pill">${data.exact.length} ${state.savedTab === "offline" ? "files" : "videos"}</span>`;
     } else {
       el.feedTitle.textContent = state.query;
       el.feedSubtitle.textContent = state.lastApiError
@@ -1860,6 +1911,17 @@
     el.emptyActions.innerHTML = "";
 
     if (state.view === "saved") {
+      if (state.savedTab === "offline") {
+        el.emptyTitle.textContent = "Offline Vault is empty";
+        el.emptyDesc.textContent = "Add your own .mp4 / .mp3 / .m4a study files here to play 100% offline with true screen-off background audio, lock-screen controls, and fullscreen rotate.";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "primary-btn";
+        btn.textContent = "+ Add Local Video / Audio";
+        btn.addEventListener("click", () => el.offlineFileInput.click());
+        el.emptyActions.appendChild(btn);
+        return;
+      }
       el.emptyTitle.textContent = "Your saved list is empty";
       el.emptyDesc.textContent = "Click the bookmark icon on any video card, or paste a YouTube URL to save videos here.";
       const btn = document.createElement("button");
@@ -1944,15 +2006,349 @@
     saveJson(STORAGE_KEYS.history, state.history);
   }
 
+  // === IndexedDB Offline Vault (Local User-Owned Video & Audio) ===
+  const VAULT_DB_NAME = "focustube_offline_vault_v1";
+  const VAULT_STORE = "media";
+
+  function formatBytes(bytes) {
+    if (!bytes || bytes <= 0) return "0 MB";
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+    if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  }
+
+  function openVaultDb() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) return reject(new Error("IndexedDB unavailable"));
+      const req = indexedDB.open(VAULT_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(VAULT_STORE)) {
+          db.createObjectStore(VAULT_STORE, { keyPath: "id" });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function loadOfflineVaultMeta() {
+    try {
+      const db = await openVaultDb();
+      const items = await new Promise((resolve, reject) => {
+        const tx = db.transaction(VAULT_STORE, "readonly");
+        const req = tx.objectStore(VAULT_STORE).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+      state.offlineItems = items
+        .sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0))
+        .map((rec) => ({
+          id: rec.id,
+          title: rec.title,
+          channel: "Offline Vault",
+          format: rec.format || "long",
+          mediaType: rec.mediaType || "video",
+          mimeType: rec.mimeType || "video/mp4",
+          fileName: rec.fileName || rec.title,
+          sizeBytes: rec.sizeBytes || 0,
+          sizeLabel: formatBytes(rec.sizeBytes || 0),
+          durationSec: rec.durationSec || 0,
+          durationLabel: rec.mediaType === "audio" ? "Audio" : "Offline",
+          category: "Offline Vault",
+          lang: "hi",
+          isOfflineLocal: true,
+          description: "Stored locally inside your browser Offline Vault. Supports 100% offline playback, true screen-off background audio, and direct download export."
+        }));
+      const totalBytes = state.offlineItems.reduce((sum, x) => sum + (x.sizeBytes || 0), 0);
+      if (el.offlineStorageInfo) {
+        el.offlineStorageInfo.textContent = state.offlineItems.length
+          ? `${state.offlineItems.length} file(s) stored offline (${formatBytes(totalBytes)}). Plays with screen off & works offline.`
+          : "Store your own .mp4 / .mp3 files for offline viewing, true screen-off background audio & downloads.";
+      }
+      updateHeaderStatus();
+      if (state.view === "saved" && state.savedTab === "offline") render();
+    } catch {
+      state.offlineItems = [];
+    }
+  }
+
+  async function saveOfflineFiles(fileList) {
+    const files = [...(fileList || [])];
+    if (!files.length) return;
+    try {
+      const db = await openVaultDb();
+      for (const file of files) {
+        const isAudio = (file.type || "").startsWith("audio/") || /\.(mp3|m4a|wav|ogg|aac)$/i.test(file.name);
+        const rec = {
+          id: `local_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+          title: file.name.replace(/\.[^.]+$/, ""),
+          fileName: file.name,
+          mimeType: file.type || (isAudio ? "audio/mpeg" : "video/mp4"),
+          mediaType: isAudio ? "audio" : "video",
+          format: "long",
+          sizeBytes: file.size || 0,
+          addedAt: Date.now(),
+          blob: file
+        };
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(VAULT_STORE, "readwrite");
+          tx.objectStore(VAULT_STORE).put(rec);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+      await loadOfflineVaultMeta();
+      state.view = "saved";
+      state.savedTab = "offline";
+      render();
+      toast(`${files.length} file(s) added to Offline Vault`);
+    } catch {
+      toast("Could not save file (storage quota or browser limit)");
+    }
+  }
+
+  async function getOfflineBlobRecord(id) {
+    const db = await openVaultDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(VAULT_STORE, "readonly");
+      const req = tx.objectStore(VAULT_STORE).get(id);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function deleteOfflineFile(id) {
+    try {
+      const db = await openVaultDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(VAULT_STORE, "readwrite");
+        tx.objectStore(VAULT_STORE).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      await loadOfflineVaultMeta();
+      toast("Removed from Offline Vault");
+    } catch {
+      toast("Could not remove file");
+    }
+  }
+
+  async function downloadOfflineFile(video) {
+    try {
+      const rec = await getOfflineBlobRecord(video.id);
+      if (!rec || !rec.blob) {
+        toast("File data not found");
+        return;
+      }
+      const url = URL.createObjectURL(rec.blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = rec.fileName || `${video.title}.mp4`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      toast("Download started");
+    } catch {
+      toast("Could not export file");
+    }
+  }
+
+  // === Fullscreen + Landscape Auto-Rotate Helpers ===
+  function isTouchOrMobile() {
+    return window.matchMedia("(max-width: 900px)").matches || "ontouchstart" in window || navigator.maxTouchPoints > 0;
+  }
+
+  async function enterFullscreenRotate(format = "long") {
+    const target = el.stageShell;
+    if (!target) return;
+    try {
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        if (target.requestFullscreen) {
+          await target.requestFullscreen();
+        } else if (target.webkitRequestFullscreen) {
+          target.webkitRequestFullscreen();
+        }
+      }
+      if (screen.orientation && screen.orientation.lock) {
+        const want = format === "short" ? "portrait" : "landscape";
+        await screen.orientation.lock(want).catch(() => {});
+      }
+    } catch {
+      // Browser may block programmatic fullscreen/rotation without direct user tap
+    }
+  }
+
+  async function exitFullscreenUnlock() {
+    try {
+      if (screen.orientation && screen.orientation.unlock) {
+        screen.orientation.unlock();
+      }
+      if (document.fullscreenElement && document.exitFullscreen) {
+        await document.exitFullscreen();
+      } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  // === Audio Focus Mode & Lock-Screen MediaSession ===
+  function setAudioFocusMode(active) {
+    state.audioFocusActive = Boolean(active);
+    el.playerAudioModeBtn.setAttribute("aria-pressed", String(state.audioFocusActive));
+    el.playerAudioModeBtn.classList.toggle("active", state.audioFocusActive);
+    el.audioFocusCurtain.hidden = !state.audioFocusActive;
+
+    if (state.audioFocusActive && state.activeVideo) {
+      el.audioCurtainTitle.textContent = state.activeVideo.title;
+      if (state.activeVideo.isOfflineLocal) {
+        el.audioCurtainSub.textContent = "Playing local Offline Vault media — screen-off background audio works natively!";
+        el.audioCurtainNote.textContent = "Aap ab mobile screen lock/off karke aaram se audio sun sakte hain. Lock-screen se Play/Pause bhi chalega.";
+        el.audioOpenYtBtn.hidden = true;
+      } else {
+        el.audioCurtainSub.textContent = "AMOLED dark curtain active to save battery & reduce visual distraction while listening.";
+        el.audioCurtainNote.textContent = "Zaroori Note: YouTube ki policy & mobile browser rules ki wajah se embedded YouTube video screen off karne par band ho jata hai. Screen-off audio ke liye neeche YouTube App (Premium) / Brave browser kholen, ya apni local audio/video file Offline Vault mein daalein.";
+        el.audioOpenYtBtn.hidden = false;
+        el.audioOpenYtBtn.href = state.activeVideo.format === "short"
+          ? `https://www.youtube.com/shorts/${state.activeVideo.id}`
+          : `https://www.youtube.com/watch?v=${state.activeVideo.id}`;
+      }
+    }
+  }
+
+  function updateMediaSession(video) {
+    if (!("mediaSession" in navigator) || !video) return;
+    try {
+      const artUrl = video.isOfflineLocal
+        ? "./icons/icon-512.png"
+        : (video.thumbUrl || `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`);
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: video.title,
+        artist: video.channel || "FocusTube",
+        album: video.category || "FocusTube",
+        artwork: [{ src: artUrl, sizes: "512x512", type: video.isOfflineLocal ? "image/png" : "image/jpeg" }]
+      });
+    } catch {
+      // ignore unsupported artwork/metadata
+    }
+  }
+
+  // === Offline & Download Options Modal ===
+  function openOfflineOptionsModal() {
+    const v = state.activeVideo;
+    if (!v) return;
+    el.offlineModalBody.innerHTML = "";
+
+    if (v.isOfflineLocal) {
+      el.offlineModalTitle.textContent = "Export / Manage Offline File";
+      el.offlineModalSub.textContent = v.fileName || v.title;
+      const card = document.createElement("div");
+      card.className = "offline-option-card";
+      card.innerHTML = `
+        <div class="offline-option-head">
+          <span>Download Copy to Phone</span>
+          <span class="offline-tag">${escapeHtml(v.sizeLabel || "Local")}</span>
+        </div>
+        <p class="offline-option-desc">Save this file directly back into your phone's Downloads folder anytime.</p>
+      `;
+      const dlBtn = document.createElement("button");
+      dlBtn.type = "button";
+      dlBtn.className = "primary-btn sm";
+      dlBtn.textContent = "Download File Now";
+      dlBtn.addEventListener("click", () => {
+        downloadOfflineFile(v);
+        el.offlineOptionsModal.hidden = true;
+      });
+      card.appendChild(dlBtn);
+      el.offlineModalBody.appendChild(card);
+    } else {
+      const ytUrl = v.format === "short"
+        ? `https://www.youtube.com/shorts/${v.id}`
+        : `https://www.youtube.com/watch?v=${v.id}`;
+      el.offlineModalTitle.textContent = "Download & Offline Options";
+      el.offlineModalSub.textContent = "YouTube Terms-compliant official options & Offline Vault.";
+
+      const c1 = document.createElement("div");
+      c1.className = "offline-option-card";
+      c1.innerHTML = `
+        <div class="offline-option-head">
+          <span>Official YouTube App Download</span>
+          <span class="offline-tag">Official</span>
+        </div>
+        <p class="offline-option-desc">YouTube browser web players ko direct MP4 download karne ki permission nahi deta. Official YouTube app mein video khol kar wahan se <strong>Download</strong> button dabayein (India mein kaafi educational videos free offline save hote hain).</p>
+        <a href="${escapeHtml(ytUrl)}" target="_blank" rel="noopener noreferrer" class="primary-btn sm">Open in YouTube App to Download ↗</a>
+      `;
+      el.offlineModalBody.appendChild(c1);
+
+      const c2 = document.createElement("div");
+      c2.className = "offline-option-card";
+      c2.innerHTML = `
+        <div class="offline-option-head">
+          <span>Save to FocusTube Bookmark + Notes</span>
+          <span class="offline-tag">Instant</span>
+        </div>
+        <p class="offline-option-desc">Video ka link, title aur aapke study notes phone par offline cached rehte hain.</p>
+      `;
+      const bmBtn = document.createElement("button");
+      bmBtn.type = "button";
+      bmBtn.className = "secondary-btn sm";
+      bmBtn.textContent = isBookmarked(v.id) ? "Already Saved in Library" : "Save Bookmark for Later";
+      bmBtn.addEventListener("click", () => {
+        if (!isBookmarked(v.id)) toggleBookmark(v);
+        el.offlineOptionsModal.hidden = true;
+      });
+      c2.appendChild(bmBtn);
+      el.offlineModalBody.appendChild(c2);
+
+      const c3 = document.createElement("div");
+      c3.className = "offline-option-card";
+      c3.innerHTML = `
+        <div class="offline-option-head">
+          <span>Add Your Own Video / Audio File</span>
+          <span class="offline-tag warn">True Screen-Off</span>
+        </div>
+        <p class="offline-option-desc">Apni koi bhi downloaded <strong>.mp4 / .mp3 / .m4a</strong> file FocusTube Offline Vault mein daalein — 100% bina internet aur <strong>mobile screen off karke audio</strong> chalegi!</p>
+      `;
+      const addFileBtn = document.createElement("button");
+      addFileBtn.type = "button";
+      addFileBtn.className = "secondary-btn sm";
+      addFileBtn.textContent = "+ Choose File from Phone";
+      addFileBtn.addEventListener("click", () => {
+        el.offlineOptionsModal.hidden = true;
+        el.offlineFileInput.click();
+      });
+      c3.appendChild(addFileBtn);
+      el.offlineModalBody.appendChild(c3);
+    }
+
+    el.offlineOptionsModal.hidden = false;
+  }
+
+  function closeOfflineOptionsModal() {
+    el.offlineOptionsModal.hidden = true;
+  }
+
   // Focus Theater Player Modal
-  function openPlayer(video, queuePool = []) {
+  async function openPlayer(video, queuePool = [], { userGesture = false } = {}) {
+    if (state.activeObjectUrl) {
+      URL.revokeObjectURL(state.activeObjectUrl);
+      state.activeObjectUrl = null;
+    }
+
     state.activeVideo = video;
     state.currentQueue = queuePool.filter((v) => v.id !== video.id).slice(0, 10);
-    recordHistory(video);
+    setAudioFocusMode(false);
+    if (!video.isOfflineLocal) recordHistory(video);
+    updateMediaSession(video);
 
-    el.playerFormatBadge.textContent = video.format === "short" ? "Short Video" : "Long Video";
+    el.playerFormatBadge.textContent = video.isOfflineLocal
+      ? (video.mediaType === "audio" ? "Offline Audio" : "Offline Video")
+      : (video.format === "short" ? "Short Video" : "Long Video");
     el.playerCategoryBadge.textContent = video.category || "Focus";
-    if (video._score) {
+    if (!video.isOfflineLocal && video._score) {
       el.playerMatchBadge.hidden = false;
       el.playerMatchBadge.textContent = `${video._score}% match`;
     } else {
@@ -1962,16 +2358,42 @@
     el.playerTitle.textContent = video.title;
     el.playerChannel.textContent = video.channel;
     el.playerDuration.textContent = video.durationLabel || (video.format === "short" ? "Short" : "Long");
-    el.playerLang.textContent = video.lang === "hi" ? "Hindi / Hinglish" : "English";
+    el.playerLang.textContent = video.isOfflineLocal ? (video.sizeLabel || "Local File") : (video.lang === "hi" ? "Hindi / Hinglish" : "English");
     el.playerDescription.textContent = video.description || "";
+    el.playerExternalLink.hidden = Boolean(video.isOfflineLocal);
+    el.playerSaveBtn.hidden = Boolean(video.isOfflineLocal);
     el.playerExternalLink.href = video.format === "short"
       ? `https://www.youtube.com/shorts/${video.id}`
       : `https://www.youtube.com/watch?v=${video.id}`;
 
-    // Clean distraction-free YouTube nocookie embed (rel=0 keeps suggestions strictly on same channel)
     el.iframeStage.classList.toggle("is-short", video.format === "short");
-    const embedSrc = `https://www.youtube-nocookie.com/embed/${video.id}?rel=0&modestbranding=1&iv_load_policy=3&autoplay=1`;
-    el.iframeStage.innerHTML = `<iframe src="${embedSrc}" title="${escapeHtml(video.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    el.iframeStage.classList.toggle("is-audio-only", Boolean(video.isOfflineLocal && video.mediaType === "audio"));
+
+    if (video.isOfflineLocal) {
+      try {
+        const rec = await getOfflineBlobRecord(video.id);
+        if (!rec || !rec.blob) throw new Error("Missing offline file");
+        const url = URL.createObjectURL(rec.blob);
+        state.activeObjectUrl = url;
+        if (video.mediaType === "audio") {
+          el.iframeStage.innerHTML = `
+            <div style="text-align:center;color:#f3f5f8;">
+              <div style="font-size:15px;font-weight:700;margin-bottom:4px;">${escapeHtml(video.title)}</div>
+              <div style="font-size:12px;color:#94a3b8;">Supports true screen-off background audio</div>
+            </div>
+            <audio controls autoplay playsinline src="${url}"></audio>
+          `;
+        } else {
+          el.iframeStage.innerHTML = `<video controls autoplay playsinline src="${url}"></video>`;
+        }
+      } catch {
+        el.iframeStage.innerHTML = `<div style="padding:24px;color:#fff;font-size:13px;">Could not load offline file.</div>`;
+      }
+    } else {
+      // Clean distraction-free YouTube nocookie embed (rel=0 keeps suggestions strictly on same channel)
+      const embedSrc = `https://www.youtube-nocookie.com/embed/${video.id}?rel=0&modestbranding=1&iv_load_policy=3&autoplay=1`;
+      el.iframeStage.innerHTML = `<iframe src="${embedSrc}" title="${escapeHtml(video.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    }
 
     syncPlayerSaveBtn(video.id);
 
@@ -1989,7 +2411,7 @@
         const item = document.createElement("button");
         item.type = "button";
         item.className = "queue-item";
-        const qThumb = qv.thumbUrl || `https://i.ytimg.com/vi/${qv.id}/mqdefault.jpg`;
+        const qThumb = qv.isOfflineLocal ? "./icons/icon-192.png" : (qv.thumbUrl || `https://i.ytimg.com/vi/${qv.id}/mqdefault.jpg`);
         item.innerHTML = `
           <img src="${escapeHtml(qThumb)}" alt="" class="queue-thumb" loading="lazy" />
           <div>
@@ -1997,13 +2419,18 @@
             <div class="queue-item-meta">${escapeHtml(qv.channel)} · ${qv.format === "short" ? "Short" : "Long"}</div>
           </div>
         `;
-        item.addEventListener("click", () => openPlayer(qv, queuePool));
+        item.addEventListener("click", () => openPlayer(qv, queuePool, { userGesture: true }));
         el.playerQueueList.appendChild(item);
       }
     }
 
     el.playerModal.hidden = false;
     document.body.style.overflow = "hidden";
+
+    // Auto-fullscreen & landscape rotate when playing a video on mobile (user gesture required!)
+    if (userGesture && state.autoFullscreen && isTouchOrMobile() && !(video.isOfflineLocal && video.mediaType === "audio")) {
+      enterFullscreenRotate(video.format);
+    }
   }
 
   function syncPlayerSaveBtn(videoId) {
@@ -2013,8 +2440,14 @@
   }
 
   function closePlayer() {
+    exitFullscreenUnlock();
+    setAudioFocusMode(false);
     el.playerModal.hidden = true;
     el.iframeStage.innerHTML = ""; // stop playback cleanly
+    if (state.activeObjectUrl) {
+      URL.revokeObjectURL(state.activeObjectUrl);
+      state.activeObjectUrl = null;
+    }
     state.activeVideo = null;
     document.body.style.overflow = "";
   }
@@ -2027,6 +2460,7 @@
     el.strictnessRange.value = String(state.strictness);
     el.strictnessValue.textContent = `${state.strictness}%`;
     el.blockedWordsInput.value = state.blockedWords.join(", ");
+    el.autoFullscreenCheck.checked = state.autoFullscreen;
     el.settingsModal.hidden = false;
   }
 
@@ -2120,11 +2554,26 @@
         e.preventDefault();
         el.searchInput.focus();
       } else if (e.key === "Escape") {
-        if (!el.playerModal.hidden) closePlayer();
+        if (!el.offlineOptionsModal.hidden) closeOfflineOptionsModal();
+        else if (!el.playerModal.hidden) closePlayer();
         if (!el.settingsModal.hidden) closeSettingsModal();
         if (!el.addUrlModal.hidden) closeAddUrlModal();
       }
     });
+
+    const handleFsChange = () => {
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        try {
+          if (screen.orientation && screen.orientation.unlock) {
+            screen.orientation.unlock();
+          }
+        } catch {
+          // ignore
+        }
+      }
+    };
+    document.addEventListener("fullscreenchange", handleFsChange);
+    document.addEventListener("webkitfullscreenchange", handleFsChange);
 
     // Theme & UI Language
     el.themeToggleBtn.addEventListener("click", () => {
@@ -2216,6 +2665,32 @@
     el.playerModal.addEventListener("click", (e) => {
       if (e.target === el.playerModal) closePlayer();
     });
+    el.playerFullscreenBtn.addEventListener("click", () => {
+      if (!state.activeVideo) return;
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        exitFullscreenUnlock();
+      } else {
+        enterFullscreenRotate(state.activeVideo.format);
+      }
+    });
+    el.playerAudioModeBtn.addEventListener("click", () => {
+      setAudioFocusMode(!state.audioFocusActive);
+    });
+    el.exitAudioModeBtn.addEventListener("click", () => {
+      setAudioFocusMode(false);
+    });
+    el.playerOfflineBtn.addEventListener("click", openOfflineOptionsModal);
+    el.closeOfflineModalBtn.addEventListener("click", closeOfflineOptionsModal);
+    el.offlineOptionsModal.addEventListener("click", (e) => {
+      if (e.target === el.offlineOptionsModal) closeOfflineOptionsModal();
+    });
+    el.importOfflineFileBtn.addEventListener("click", () => {
+      el.offlineFileInput.click();
+    });
+    el.offlineFileInput.addEventListener("change", async (e) => {
+      await saveOfflineFiles(e.target.files);
+      el.offlineFileInput.value = "";
+    });
     el.playerSaveBtn.addEventListener("click", () => {
       if (state.activeVideo) toggleBookmark(state.activeVideo);
     });
@@ -2254,6 +2729,7 @@
     el.saveSettingsBtn.addEventListener("click", async () => {
       state.apiKey = el.apiKeyInput.value.trim();
       state.strictness = Number(el.strictnessRange.value);
+      state.autoFullscreen = Boolean(el.autoFullscreenCheck.checked);
       state.blockedWords = el.blockedWordsInput.value
         .split(",")
         .map((w) => w.trim().toLowerCase())
@@ -2261,6 +2737,7 @@
 
       localStorage.setItem(STORAGE_KEYS.apiKey, state.apiKey);
       localStorage.setItem(STORAGE_KEYS.strictness, String(state.strictness));
+      localStorage.setItem(STORAGE_KEYS.autoFullscreen, String(state.autoFullscreen));
       saveJson(STORAGE_KEYS.blockedWords, state.blockedWords);
 
       updateHeaderStatus();
@@ -2356,6 +2833,7 @@
     bindEvents();
     syncQuickTopicHighlight();
     render();
+    loadOfflineVaultMeta();
     setupPwa();
   }
 

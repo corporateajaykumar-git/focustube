@@ -6,8 +6,11 @@ FocusTube ek clean, bina-distraction wala YouTube web application hai jismein:
 - **Long Video vs Short Video Filter**: Ek click mein `All`, `Long Video`, ya `Shorts (≤ 60s)` choose karein.
 - **Strict Focus Lock & Blocked Keywords**: Apne hisaab se faltu keywords block karein (`prank, meme, vlog, roast, song, comedy...`) aur strictness threshold adjust karein.
 - **Focus Theater Player + Study Notes**: `youtube-nocookie.com` embed (`rel=0`), zero comments, zero sidebar rabbit hole, aur per-video local notes scratchpad.
+- **Auto-Fullscreen & Landscape Rotate**: Mobile par Long video chalate hi fullscreen landscape (`screen.orientation.lock("landscape")`) aur Shorts portrait mein khulta hai — Settings se ON/OFF bhi kar sakte hain.
+- **Audio Focus Mode + Lock-Screen MediaSession**: OLED pure-black battery-saver curtain. *(Note: YouTube embed screen off hone par browser/YouTube policy ki wajah se band ho jaata hai; local audio/video files Offline Vault mein true screen-off audio support karti hain!)*
+- **Offline Vault & Official Download Options**: YouTube videos ke liye official YouTube App Download shortcut, bookmarks/notes offline cache, aur aapki apni `.mp4` / `.mp3` files ke liye local **IndexedDB Offline Vault** (true offline playback + true screen-off audio + export/download).
 - **Direct URL Play**: Search bar mein koi bhi YouTube watch ya Shorts link paste karke turant bina distraction ke dekhein.
-- **EN / Hinglish Toggle + Dark / Light Mode**.
+- **Installable Mobile PWA + EN / Hinglish Toggle + Dark / Light Mode**.
 
 ## Kaise Chalayein (How to Run)
 1. [index.html](file:///home/antigravity/focustube/index.html) ko apne browser (Chrome / Edge / Firefox) mein open karein. Koi installation ya build step nahi chahiye!

@@ -1793,3 +1793,250 @@ html[data-theme="light"] .icon-moon { display: block; }
   padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
 }
 
+/* === v2: Fullscreen Rotate, Audio Focus & Offline Vault === */
+.primary-btn.sm,
+.secondary-btn.sm {
+  padding: 6px 13px;
+  font-size: 12px;
+}
+
+.stage-shell {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: #000;
+}
+
+.stage-shell:fullscreen,
+.stage-shell:-webkit-full-screen {
+  border-radius: 0;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+}
+
+.stage-shell:fullscreen .iframe-stage,
+.stage-shell:-webkit-full-screen .iframe-stage {
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
+.iframe-stage video {
+  width: 100%;
+  height: 100%;
+  background: #000;
+  object-fit: contain;
+}
+
+.iframe-stage.is-audio-only {
+  aspect-ratio: 16 / 9;
+  background: linear-gradient(145deg, #0d1016 0%, #171c26 100%);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.iframe-stage.is-audio-only audio {
+  width: 100%;
+  max-width: 440px;
+}
+
+/* AMOLED Audio Focus Curtain */
+.audio-focus-curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  background: #000;
+  color: #f3f5f8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 22px;
+  gap: 8px;
+}
+
+.audio-focus-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #e5484d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.audio-focus-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.audio-focus-sub {
+  font-size: 12.5px;
+  color: #a8b1c2;
+  max-width: 360px;
+}
+
+.audio-focus-note {
+  margin: 4px 0 6px;
+  font-size: 11.5px;
+  color: #94a3b8;
+  max-width: 400px;
+  line-height: 1.45;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.audio-curtain-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+/* Offline Vault Bar & Cards */
+.offline-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+}
+
+.offline-bar-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+
+.offline-bar-text span {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.offline-option-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 14px;
+  border-radius: var(--radius-md);
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+
+.offline-option-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.offline-option-desc {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.offline-tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--focus-soft);
+  color: var(--focus);
+}
+
+.offline-tag.warn {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Settings Switch Row */
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--card);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.switch-row strong {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 2px;
+}
+
+.switch-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+
+.card-dl-btn,
+.card-del-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.card-dl-btn:hover {
+  background: var(--surface-subtle);
+  color: var(--focus);
+}
+
+.card-del-btn:hover {
+  background: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+}
+
+@media (max-width: 760px) {
+  .theater-top-actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .saved-subtabs {
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}
+
+
