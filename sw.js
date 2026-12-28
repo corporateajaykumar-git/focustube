@@ -1,10 +1,10 @@
 /* FocusTube Service Worker — Network-First with Offline Cache Fallback */
-const CACHE_NAME = "focustube-shell-v11";
+const CACHE_NAME = "focustube-shell-v12";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=11",
-  "./app.js?v=11",
+  "./styles.css?v=12",
+  "./app.js?v=12",
   "./manifest.json",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
