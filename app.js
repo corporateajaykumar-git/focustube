@@ -12,7 +12,8 @@
     customVideos: "focustube_custom_videos_v1",
     history: "focustube_history_v1",
     notes: "focustube_notes_v1",
-    autoFullscreen: "focustube_auto_fullscreen_v1"
+    autoFullscreen: "focustube_auto_fullscreen_v1",
+    autoLockSec: "focustube_auto_lock_sec_v1"
   };
 
   const DEFAULT_BLOCKED = [
@@ -52,7 +53,7 @@
       hideRelated: "Hide Related",
       openYoutube: "Open on YouTube",
       fullscreenBtn: "Rotate Fullscreen",
-      audioFocusBtn: "Audio Mode",
+      audioFocusBtn: "Black Lock",
       offlineBtn: "Offline",
       notesLabel: "Focus Notes",
       sameTopicQueue: "More on This Topic",
@@ -64,6 +65,8 @@
       blockedHelp: "Comma-separated words. Any video containing these in title or tags is automatically hidden in Strict Focus mode.",
       autoRotateTitle: "Auto-Fullscreen & Rotate on Play",
       autoRotateDesc: "Automatically enter fullscreen landscape for Long videos (and portrait for Shorts) when you tap a card on mobile.",
+      autoLockTitle: "Auto Pure-Black Pocket Lock (4-Tap Unlock)",
+      autoLockDesc: "Automatically turns the entire screen pure black with zero words after inactivity so audio keeps playing in your pocket. Tap 4 times to unlock.",
       addModalTitle: "Add YouTube Video or Short",
       addModalSub: "Paste any YouTube watch or Shorts link to save & play without distractions.",
       exactMatches: "Exact Keyword Matches",
@@ -98,7 +101,7 @@
       hideRelated: "Related Chhupayein",
       openYoutube: "YouTube par Kholen",
       fullscreenBtn: "Rotate Full",
-      audioFocusBtn: "Audio Mode",
+      audioFocusBtn: "Black Lock",
       offlineBtn: "Offline / DL",
       notesLabel: "Study Notes",
       sameTopicQueue: "Isi Topic Ke Aur Videos",
@@ -110,6 +113,8 @@
       blockedHelp: "In shabdon wale videos Strict Focus mode mein apne-aap hide ho jayenge.",
       autoRotateTitle: "Video Chalne par Auto-Rotate Fullscreen",
       autoRotateDesc: "Mobile par Long video tap karte hi fullscreen landscape (aur Shorts portrait) mein khule.",
+      autoLockTitle: "Apne-Aap Black Screen Lock (4-Tap Unlock)",
+      autoLockDesc: "Kuch seconds bina touch ke poori screen bina ek word likhe pure black & lock ho jayegi. 4 baar tap karne par unlock hogi.",
       addModalTitle: "Apna YouTube Video ya Short Jodein",
       addModalSub: "Koi bhi YouTube video ya Shorts link paste karein aur bina distraction ke dekhein.",
       exactMatches: "Exact Keyword Videos",
@@ -973,6 +978,7 @@
     history: loadJson(STORAGE_KEYS.history, []),
     notes: loadJson(STORAGE_KEYS.notes, {}),
     autoFullscreen: localStorage.getItem(STORAGE_KEYS.autoFullscreen) !== "false",
+    autoLockSec: Number(localStorage.getItem(STORAGE_KEYS.autoLockSec) || 0),
 
     query: "exponential moving average",
     format: "all",           // all | long | short
@@ -986,6 +992,9 @@
 
     offlineItems: [],
     audioFocusActive: false,
+    unlockTapCount: 0,
+    unlockTapTimer: null,
+    autoLockTimer: null,
     activeObjectUrl: null,
 
     liveResults: [],
@@ -1019,17 +1028,17 @@
       "emptyState", "emptyTitle", "emptyDesc", "emptyActions", "toastHost",
       // Player Modal
       "playerModal", "theaterDialog", "playerFormatBadge", "playerCategoryBadge",
-      "playerMatchBadge", "playerFullscreenBtn", "playerAudioModeBtn", "playerOfflineBtn",
-      "playerSaveBtn", "playerSaveText", "playerExternalLink",
-      "closePlayerBtn", "stageShell", "iframeStage", "audioFocusCurtain",
-      "audioCurtainTitle", "audioCurtainSub", "audioCurtainNote", "exitAudioModeBtn", "audioOpenYtBtn",
+      "playerMatchBadge", "playerFullscreenBtn", "playerAudioModeBtn", "playerAutoLockSelect",
+      "playerOfflineBtn", "playerSaveBtn", "playerSaveText", "playerExternalLink",
+      "closePlayerBtn", "stageShell", "iframeStage", "fsStageControls", "fsPocketLockBtn",
+      "fsExitBtn", "audioFocusCurtain",
       "playerTitle", "playerChannel", "playerDuration",
       "playerLang", "playerDescription", "videoNotesInput", "notesSavedStatus",
       "playerQueueList", "queueCount",
       // Settings Modal
       "settingsModal", "closeSettingsBtn", "apiKeyInput", "toggleApiKeyVisBtn",
       "modalApiBadge", "strictnessRange", "strictnessValue", "blockedWordsInput",
-      "autoFullscreenCheck", "clearApiKeyBtn", "cancelSettingsBtn", "saveSettingsBtn",
+      "autoFullscreenCheck", "autoLockSelect", "clearApiKeyBtn", "cancelSettingsBtn", "saveSettingsBtn",
       // Offline Options Modal
       "offlineOptionsModal", "closeOfflineModalBtn", "offlineModalTitle", "offlineModalSub", "offlineModalBody",
       // Add URL Modal
@@ -2369,7 +2378,7 @@
     }
   }
 
-  // === Audio Focus Mode & Lock-Screen MediaSession ===
+  // === Pure-Black 0-Word Pocket Lock (4-Tap Unlock) & MediaSession ===
   function notifyAndroidAudioKeepAlive(active, title, pocketDim) {
     if (window.FocusTubeAndroid && typeof window.FocusTubeAndroid.setAudioKeepAlive === "function") {
       try {
@@ -2380,31 +2389,54 @@
     }
   }
 
+  function resetUnlockTaps() {
+    state.unlockTapCount = 0;
+    if (state.unlockTapTimer) {
+      clearTimeout(state.unlockTapTimer);
+      state.unlockTapTimer = null;
+    }
+  }
+
+  function clearAutoLockTimer() {
+    if (state.autoLockTimer) {
+      clearTimeout(state.autoLockTimer);
+      state.autoLockTimer = null;
+    }
+  }
+
+  function scheduleAutoLock() {
+    clearAutoLockTimer();
+    if (!state.activeVideo || state.audioFocusActive || !state.autoLockSec || state.autoLockSec <= 0) {
+      return;
+    }
+    state.autoLockTimer = setTimeout(() => {
+      if (state.activeVideo && !state.audioFocusActive && !el.playerModal.hidden) {
+        setAudioFocusMode(true);
+      }
+    }, state.autoLockSec * 1000);
+  }
+
   function setAudioFocusMode(active) {
     state.audioFocusActive = Boolean(active);
+    resetUnlockTaps();
+    if (state.audioFocusActive) {
+      clearAutoLockTimer();
+    } else {
+      scheduleAutoLock();
+    }
+
     el.playerAudioModeBtn.setAttribute("aria-pressed", String(state.audioFocusActive));
     el.playerAudioModeBtn.classList.toggle("active", state.audioFocusActive);
     el.stageShell.classList.toggle("audio-active", state.audioFocusActive);
     document.body.classList.toggle("pocket-blackout", state.audioFocusActive);
     el.audioFocusCurtain.hidden = !state.audioFocusActive;
+    // Enforce zero text inside the blackout curtain
+    el.audioFocusCurtain.textContent = "";
 
     if (state.audioFocusActive && state.activeVideo) {
-      el.audioCurtainTitle.textContent = state.activeVideo.title;
       if (state.activeVideo.isOfflineLocal) {
-        el.audioCurtainSub.textContent = "Playing local Offline Vault media — screen-off background audio active!";
-        el.audioCurtainNote.textContent = "Aap ab mobile screen lock/off karke bhi audio sun sakte hain (Notification bar mein control dikhega).";
-        el.audioOpenYtBtn.hidden = true;
-        notifyAndroidAudioKeepAlive(true, state.activeVideo.title, false);
+        notifyAndroidAudioKeepAlive(true, state.activeVideo.title, true);
       } else {
-        const hasApp = Boolean(window.FocusTubeAndroid && typeof window.FocusTubeAndroid.setAudioKeepAlive === "function");
-        el.audioCurtainSub.textContent = hasApp
-          ? "Pocket OLED Blackout Mode ON — screen dimmed to minimum while YouTube audio stays playing."
-          : "AMOLED dark curtain active to save battery while listening.";
-        el.audioCurtainNote.textContent = "Screen-Off Info: Phone ko jeb mein rakhne ke liye screen pure black & dim kar di hai taaki battery na kharch ho aur YouTube audio chalta rahe. (Power button se hardware lock karne par YouTube apni policy ki wajah se embed rok deta hai — hardware screen-off ke liye Offline Vault ya YouTube App use karein.)";
-        el.audioOpenYtBtn.hidden = false;
-        el.audioOpenYtBtn.href = state.activeVideo.format === "short"
-          ? `https://www.youtube.com/shorts/${state.activeVideo.id}`
-          : `https://www.youtube.com/watch?v=${state.activeVideo.id}`;
         notifyAndroidAudioKeepAlive(true, state.activeVideo.title, true);
       }
     } else {
@@ -2412,6 +2444,12 @@
       notifyAndroidAudioKeepAlive(keepOfflineOnly, state.activeVideo ? state.activeVideo.title : "", false);
     }
   }
+
+  window.__ftUnlockPocket = () => {
+    if (state.audioFocusActive) {
+      setAudioFocusMode(false);
+    }
+  };
 
   function updateMediaSession(video) {
     if (!("mediaSession" in navigator) || !video) return;
@@ -2624,6 +2662,8 @@
 
     el.playerModal.hidden = false;
     document.body.style.overflow = "hidden";
+    el.playerAutoLockSelect.value = String(state.autoLockSec);
+    scheduleAutoLock();
 
     // Auto-fullscreen & landscape rotate when playing a video on mobile (user gesture required!)
     if (userGesture && state.autoFullscreen && isTouchOrMobile() && !(video.isOfflineLocal && video.mediaType === "audio")) {
@@ -2638,6 +2678,7 @@
   }
 
   function closePlayer() {
+    clearAutoLockTimer();
     exitFullscreenUnlock();
     state.activeVideo = null;
     setAudioFocusMode(false);
@@ -2660,6 +2701,7 @@
     el.strictnessValue.textContent = `${state.strictness}%`;
     el.blockedWordsInput.value = state.blockedWords.join(", ");
     el.autoFullscreenCheck.checked = state.autoFullscreen;
+    el.autoLockSelect.value = String(state.autoLockSec);
     el.settingsModal.hidden = false;
   }
 
@@ -2753,6 +2795,7 @@
         e.preventDefault();
         el.searchInput.focus();
       } else if (e.key === "Escape") {
+        if (state.audioFocusActive) return; // Require 4 taps to unlock when pocket-locked
         if (!el.offlineOptionsModal.hidden) closeOfflineOptionsModal();
         else if (!el.playerModal.hidden) closePlayer();
         if (!el.settingsModal.hidden) closeSettingsModal();
@@ -2862,8 +2905,14 @@
     // Player Modal Events
     el.closePlayerBtn.addEventListener("click", closePlayer);
     el.playerModal.addEventListener("click", (e) => {
+      if (state.audioFocusActive) return;
       if (e.target === el.playerModal) closePlayer();
     });
+    el.playerModal.addEventListener("pointerdown", () => {
+      if (!state.audioFocusActive && state.activeVideo) {
+        scheduleAutoLock();
+      }
+    }, { passive: true });
     el.playerFullscreenBtn.addEventListener("click", () => {
       if (!state.activeVideo) return;
       if (document.fullscreenElement || document.webkitFullscreenElement) {
@@ -2872,11 +2921,38 @@
         enterFullscreenRotate(state.activeVideo.format);
       }
     });
+    el.fsPocketLockBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setAudioFocusMode(true);
+    });
+    el.fsExitBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      exitFullscreenUnlock();
+    });
     el.playerAudioModeBtn.addEventListener("click", () => {
       setAudioFocusMode(!state.audioFocusActive);
     });
-    el.exitAudioModeBtn.addEventListener("click", () => {
-      setAudioFocusMode(false);
+    el.playerAutoLockSelect.addEventListener("change", () => {
+      state.autoLockSec = Number(el.playerAutoLockSelect.value || 0);
+      localStorage.setItem(STORAGE_KEYS.autoLockSec, String(state.autoLockSec));
+      scheduleAutoLock();
+      toast(state.autoLockSec > 0 ? `Auto Black Lock: ${state.autoLockSec}s` : "Auto Black Lock: Off");
+    });
+
+    // 4-Tap Unlock on pure black curtain (silent on taps 1-3, unlocks on tap 4)
+    el.audioFocusCurtain.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      state.unlockTapCount += 1;
+      if (state.unlockTapTimer) clearTimeout(state.unlockTapTimer);
+      if (state.unlockTapCount >= 4) {
+        resetUnlockTaps();
+        setAudioFocusMode(false);
+        return;
+      }
+      state.unlockTapTimer = setTimeout(() => {
+        resetUnlockTaps();
+      }, 2200);
     });
     el.playerOfflineBtn.addEventListener("click", openOfflineOptionsModal);
     el.closeOfflineModalBtn.addEventListener("click", closeOfflineOptionsModal);
@@ -2929,6 +3005,8 @@
       state.apiKey = el.apiKeyInput.value.trim();
       state.strictness = Number(el.strictnessRange.value);
       state.autoFullscreen = Boolean(el.autoFullscreenCheck.checked);
+      state.autoLockSec = Number(el.autoLockSelect.value || 0);
+      if (el.playerAutoLockSelect) el.playerAutoLockSelect.value = String(state.autoLockSec);
       state.blockedWords = el.blockedWordsInput.value
         .split(",")
         .map((w) => w.trim().toLowerCase())
@@ -2937,10 +3015,12 @@
       localStorage.setItem(STORAGE_KEYS.apiKey, state.apiKey);
       localStorage.setItem(STORAGE_KEYS.strictness, String(state.strictness));
       localStorage.setItem(STORAGE_KEYS.autoFullscreen, String(state.autoFullscreen));
+      localStorage.setItem(STORAGE_KEYS.autoLockSec, String(state.autoLockSec));
       saveJson(STORAGE_KEYS.blockedWords, state.blockedWords);
 
       updateHeaderStatus();
       closeSettingsModal();
+      scheduleAutoLock();
       toast("Settings saved");
 
       if (state.apiKey.length > 10 && state.view === "search") {
