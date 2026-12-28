@@ -22,7 +22,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=10" />
+  <link rel="stylesheet" href="./styles.css?v=11" />
 </head>
 <body>
   <div class="app-shell">
@@ -169,13 +169,30 @@
             </button>
           </div>
 
-          <!-- Star Feature: Related Categories Button -->
+          <!-- Categories & Topics Directory Toggle (User-controlled ON/OFF) -->
+          <button
+            type="button"
+            id="directoryToggleBtn"
+            class="related-toggle-btn"
+            aria-pressed="false"
+            aria-expanded="false"
+            title="Turn ON or OFF all YouTube Categories &amp; Topics"
+          >
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 6h16M4 12h16M4 18h10" />
+            </svg>
+            <span data-i18n="categoriesBtn">Categories &amp; Topics</span>
+            <span class="state-badge" id="directoryStateBadge">OFF</span>
+          </button>
+
+          <!-- Star Feature: Related Categories Button (only shown after searching) -->
           <button
             type="button"
             id="relatedToggleBtn"
             class="related-toggle-btn"
             aria-pressed="false"
             aria-expanded="false"
+            hidden
           >
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="3" width="7" height="7" rx="1.5" />
@@ -231,6 +248,48 @@
         </div>
       </section>
 
+      <!-- Collapsible Full YouTube Categories & Topics Directory (User-controlled ON/OFF) -->
+      <section
+        class="directory-panel"
+        id="directoryPanel"
+        aria-label="All YouTube categories and topics"
+        hidden
+      >
+        <div class="directory-header">
+          <div>
+            <h2 class="directory-title" data-i18n="dirTitle">All YouTube Categories &amp; Topics</h2>
+            <p class="directory-sub" data-i18n="dirSub">Pick or type any category or topic to load its videos. Nothing loads automatically.</p>
+          </div>
+          <div class="directory-head-actions">
+            <button type="button" class="ghost-btn sm" id="closeDirectoryBtn" data-i18n="turnOffBtn">Turn Off</button>
+          </div>
+        </div>
+
+        <form class="directory-filter-form" id="directoryFilterForm">
+          <input
+            type="text"
+            id="directoryFilterInput"
+            class="text-input"
+            placeholder="Filter categories/topics or type any keyword &amp; press Enter..."
+            autocomplete="off"
+          />
+          <button type="button" class="ghost-btn sm" id="clearDirectoryFilterBtn" hidden>Clear</button>
+          <button type="submit" class="primary-btn sm" data-i18n="dirSearchBtn">Search</button>
+        </form>
+
+        <div class="directory-cats-grid" id="directoryCategoryGrid"></div>
+
+        <div class="directory-topics-box" id="directoryTopicsBox">
+          <div class="directory-topics-head">
+            <span class="directory-topics-label" id="directoryActiveCatLabel">Topics</span>
+            <button type="button" class="secondary-btn sm" id="loadCategoryVideosBtn">
+              Load All Category Videos
+            </button>
+          </div>
+          <div class="directory-topics-grid" id="directoryTopicsGrid"></div>
+        </div>
+      </section>
+
       <!-- Collapsible Related Categories Chip Shelf (Shown ONLY when button toggled ON) -->
       <section
         class="related-shelf"
@@ -246,35 +305,55 @@
         </div>
       </section>
 
-      <!-- Quick Sample Topics Strip (compact) -->
-      <section class="topic-bar" id="topicBar" aria-label="Quick topic suggestions">
-        <span class="topic-bar-label" data-i18n="tryTopics">Quick Focus:</span>
-        <div class="topic-chips" id="quickTopicChips">
-          <button type="button" class="topic-chip active" data-query="exponential moving average">
-            Exponential Moving Average
-          </button>
-          <button type="button" class="topic-chip" data-query="RSI and MACD">
-            RSI &amp; MACD
-          </button>
-          <button type="button" class="topic-chip" data-query="candlestick patterns price action">
-            Candlestick &amp; Price Action
-          </button>
-          <button type="button" class="topic-chip" data-query="support and resistance">
-            Support &amp; Resistance
-          </button>
-          <button type="button" class="topic-chip" data-query="risk management position sizing">
-            Risk Management
-          </button>
-          <button type="button" class="topic-chip" data-query="python tutorial beginners">
-            Python Beginners
+      <!-- Zero-Video Clean Home Screen (Default on Launch) -->
+      <section class="home-clean-state" id="homeCleanState">
+        <div class="home-clean-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+        </div>
+        <h1 class="home-clean-title" data-i18n="homeTitle">Search YouTube With Zero Noise</h1>
+        <p class="home-clean-desc" data-i18n="homeDesc">
+          No unsolicited videos or feed distractions. Type any keyword below, or turn ON Categories &amp; Topics whenever you want to explore.
+        </p>
+
+        <form class="home-hero-search" id="heroSearchForm" role="search">
+          <div class="search-box hero-search-box">
+            <span class="search-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+            </span>
+            <input
+              type="text"
+              id="heroSearchInput"
+              class="search-input"
+              placeholder="Type any keyword (e.g., exponential moving average, python, chess)..."
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="submit" id="heroSearchSubmitBtn" class="search-submit">
+              <span data-i18n="searchBtn">Search</span>
+            </button>
+          </div>
+        </form>
+
+        <div class="home-clean-actions">
+          <button type="button" class="secondary-btn" id="homeOpenDirectoryBtn">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M4 6h16M4 12h16M4 18h10" />
+            </svg>
+            <span id="homeDirectoryBtnText" data-i18n="browseCatBtn">Browse All Categories &amp; Topics</span>
           </button>
         </div>
       </section>
 
       <!-- Feed Summary / Mode Banner -->
-      <section class="feed-meta" id="feedMeta">
+      <section class="feed-meta" id="feedMeta" hidden>
         <div class="feed-heading-wrap">
-          <h1 class="feed-title" id="feedTitle">Exponential Moving Average</h1>
+          <h1 class="feed-title" id="feedTitle">Search Results</h1>
           <p class="feed-subtitle" id="feedSubtitle"></p>
         </div>
         <div class="feed-stats" id="feedStats"></div>
@@ -709,6 +788,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=10"></script>
+  <script src="./app.js?v=11"></script>
 </body>
 </html>

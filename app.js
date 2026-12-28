@@ -13,7 +13,8 @@
     history: "focustube_history_v1",
     notes: "focustube_notes_v1",
     autoFullscreen: "focustube_auto_fullscreen_v1",
-    autoLockSec: "focustube_auto_lock_sec_v1"
+    autoLockSec: "focustube_auto_lock_sec_v1",
+    showDirectory: "focustube_show_directory_v1"
   };
 
   const DEFAULT_BLOCKED = [
@@ -33,6 +34,7 @@
       fmtAll: "All",
       fmtLong: "Long Video",
       fmtShort: "Shorts",
+      categoriesBtn: "Categories & Topics",
       relatedBtn: "Related Categories",
       strictBtn: "Strict Focus",
       langAll: "All Languages",
@@ -40,6 +42,14 @@
       sortLong: "Longest First",
       sortShort: "Shortest First",
       addUrlBtn: "Add URL",
+      dirTitle: "All YouTube Categories & Topics",
+      dirSub: "Pick or type any category or topic to load its videos. Nothing loads automatically.",
+      turnOffBtn: "Turn Off",
+      dirSearchBtn: "Search",
+      homeTitle: "Search YouTube With Zero Noise",
+      homeDesc: "No unsolicited videos or feed distractions. Type any keyword below, or turn ON Categories & Topics whenever you want to explore.",
+      browseCatBtn: "Browse All Categories & Topics",
+      hideCatBtn: "Hide Categories & Topics",
       exploreRelated: "Related Topic Categories:",
       tryTopics: "Quick Focus:",
       tabBookmarks: "Bookmarked",
@@ -59,7 +69,7 @@
       sameTopicQueue: "More on This Topic",
       settingsTitle: "FocusTube Settings & Live YouTube API",
       settingsSubtitle: "Stored only inside your browser (localStorage).",
-      apiHelp: "Starter library works out-of-the-box for Share Market & Python. Add your free Google YouTube Data API v3 key (10,000 free quota/day) to search ANY keyword live across all of YouTube with strict duration filtering.",
+      apiHelp: "Search ANY keyword live right away without an API key. Optionally add your free Google YouTube Data API v3 key for ultra-fast official results.",
       strictnessLabel: "Keyword Strictness Threshold",
       blockedLabel: "Blocked Distraction Keywords",
       blockedHelp: "Comma-separated words. Any video containing these in title or tags is automatically hidden in Strict Focus mode.",
@@ -76,11 +86,12 @@
     hi: {
       tagline: "Bina Faltu Videos",
       searchBtn: "Khojein",
-      searchPlaceholder: "Topic likhein (jaise: exponential moving average) ya YouTube link paste karein...",
+      searchPlaceholder: "Koi bhi topic likhein ya YouTube link paste karein...",
       savedBtn: "Saved",
       fmtAll: "Sabhi",
       fmtLong: "Long Video",
       fmtShort: "Short Video",
+      categoriesBtn: "Categories & Topics",
       relatedBtn: "Related Categories",
       strictBtn: "Strict Focus",
       langAll: "Sabhi Bhasha",
@@ -88,6 +99,14 @@
       sortLong: "Bade Video Pehle",
       sortShort: "Chhote Video Pehle",
       addUrlBtn: "Link Jodein",
+      dirTitle: "YouTube Ki Sabhi Categories Aur Topics",
+      dirSub: "Jis category ya topic par click/search karenge usi ki videos aayengi. Apne aap kuch nahi khulega.",
+      turnOffBtn: "Off Karein",
+      dirSearchBtn: "Khojein",
+      homeTitle: "Bina Faltu Videos Ke YouTube Chalayein",
+      homeDesc: "Shuru mein koi video nahi aayegi. Upar ya neeche apna keyword search karein, ya apni marzi se Categories & Topics ON karein.",
+      browseCatBtn: "Sabhi Categories & Topics Kholen",
+      hideCatBtn: "Categories & Topics Band Karein",
       exploreRelated: "Milte-Julte Topics (Categories):",
       tryTopics: "Quick Topics:",
       tabBookmarks: "Bookmark Kiye",
@@ -107,7 +126,7 @@
       sameTopicQueue: "Isi Topic Ke Aur Videos",
       settingsTitle: "Settings & Live YouTube Search API",
       settingsSubtitle: "Aapka data sirf aapke browser mein safe rehta hai.",
-      apiHelp: "Share Market aur Python ke verified videos abhi bina key ke chalte hain. Poori YouTube par koi bhi naya keyword search karne ke liye free YouTube Data API v3 key lagayein.",
+      apiHelp: "Bina API key ke bhi sabhi keywords live search hote hain. Chahein to free YouTube Data API v3 key bhi add kar sakte hain.",
       strictnessLabel: "Keyword Strictness (Kitna Exact Chahiye)",
       blockedLabel: "Faltu / Blocked Keywords",
       blockedHelp: "In shabdon wale videos Strict Focus mode mein apne-aap hide ho jayenge.",
@@ -966,6 +985,145 @@
     "hindi", "english", "tutorial", "full", "course", "step", "by"
   ]);
 
+  // Full YouTube Categories & Topics Directory (User-triggered only)
+  const YOUTUBE_CATEGORIES = [
+    {
+      id: "finance",
+      name: "Finance & Stock Market",
+      topics: [
+        "Share Market Basics", "Exponential Moving Average", "RSI and MACD",
+        "Candlestick & Price Action", "Support and Resistance", "Nifty 50 Option Trading",
+        "Fundamental Analysis", "Mutual Funds & SIP", "Risk Management", "Personal Finance & Tax"
+      ]
+    },
+    {
+      id: "education",
+      name: "Education & Study",
+      topics: [
+        "Mathematics", "Physics Concepts", "Chemistry", "Biology",
+        "Indian History", "Geography", "Economics", "English Speaking & Grammar",
+        "UPSC Preparation", "General Knowledge"
+      ]
+    },
+    {
+      id: "tech",
+      name: "Programming & Tech",
+      topics: [
+        "Python Programming", "JavaScript & Web Development", "React & Next.js",
+        "Java & DSA", "Android App Development", "AI & Machine Learning",
+        "SQL & Databases", "Cybersecurity", "Linux & DevOps", "Git & GitHub"
+      ]
+    },
+    {
+      id: "science",
+      name: "Science & Technology",
+      topics: [
+        "Space & Astronomy", "Quantum Physics", "Robotics & AI",
+        "Electric Vehicles", "Biotechnology", "Engineering Explained",
+        "Computer Hardware", "Climate & Energy"
+      ]
+    },
+    {
+      id: "business",
+      name: "Business & Startups",
+      topics: [
+        "Startup Case Studies", "Entrepreneurship", "Digital Marketing",
+        "SEO & Content Growth", "E-Commerce Business", "Sales & Negotiation",
+        "Freelancing Skills", "Leadership & Management"
+      ]
+    },
+    {
+      id: "howto",
+      name: "How-to & Productivity",
+      topics: [
+        "Time Management", "Study Techniques", "Excel & Google Sheets",
+        "Video Editing", "UI UX Design", "Photography Tips",
+        "Public Speaking", "Notion & Note Taking"
+      ]
+    },
+    {
+      id: "health",
+      name: "Health & Fitness",
+      topics: [
+        "Home Workout", "Gym Strength Training", "Yoga & Pranayama",
+        "Meditation & Focus", "Nutrition & Diet", "Mental Health",
+        "Sleep Science", "Running & Stamina"
+      ]
+    },
+    {
+      id: "news",
+      name: "News & Current Affairs",
+      topics: [
+        "World Geopolitics", "Indian Economy", "Technology News",
+        "Science Breakthroughs", "Global Markets", "Policy & Law Explained"
+      ]
+    },
+    {
+      id: "music",
+      name: "Music & Audio",
+      topics: [
+        "Lo-Fi Study Music", "Classical Instrumental", "Guitar Tutorial",
+        "Piano Lessons", "Vocal Practice", "Music Production"
+      ]
+    },
+    {
+      id: "autos",
+      name: "Autos & Vehicles",
+      topics: [
+        "Car Reviews", "Bike & Scooter Reviews", "Electric Cars",
+        "Engine Mechanics Explained", "Driving Tips", "Formula 1 & Motorsport"
+      ]
+    },
+    {
+      id: "sports",
+      name: "Sports & Chess",
+      topics: [
+        "Chess Strategy & Openings", "Cricket Coaching", "Football Tactics",
+        "Badminton Training", "Swimming Technique", "Athletics Training"
+      ]
+    },
+    {
+      id: "cooking",
+      name: "Cooking & Food",
+      topics: [
+        "Indian Home Recipes", "Quick Healthy Meals", "High Protein Cooking",
+        "Baking Basics", "Meal Prep", "Vegetarian Recipes"
+      ]
+    },
+    {
+      id: "travel",
+      name: "Travel & Geography",
+      topics: [
+        "World Documentaries", "India Travel Guide", "Budget Travel Tips",
+        "Solo Travel", "Mountain Trekking", "History & Heritage"
+      ]
+    },
+    {
+      id: "film",
+      name: "Film, Design & Arts",
+      topics: [
+        "3D Blender Tutorial", "Sketching & Drawing", "Filmmaking & Camera",
+        "Scriptwriting", "Animation Breakdown", "Calligraphy"
+      ]
+    },
+    {
+      id: "gaming",
+      name: "Gaming & Game Dev",
+      topics: [
+        "Unity Game Development", "Unreal Engine Tutorial", "Strategy Games",
+        "Chess & Mind Games", "Esports Analysis", "Sim Racing"
+      ]
+    },
+    {
+      id: "podcasts",
+      name: "Podcasts & Book Summaries",
+      topics: [
+        "Finance & Investing Podcasts", "Tech Founder Interviews",
+        "Science Podcasts", "Book Summaries", "Career Advice"
+      ]
+    }
+  ];
+
   // Application State
   const state = {
     uiLang: localStorage.getItem(STORAGE_KEYS.uiLang) || "en",
@@ -980,9 +1138,14 @@
     autoFullscreen: localStorage.getItem(STORAGE_KEYS.autoFullscreen) !== "false",
     autoLockSec: Number(localStorage.getItem(STORAGE_KEYS.autoLockSec) || 0),
 
-    query: "exponential moving average",
+    query: "",
+    hasSearched: false,      // Starts cleanly with 0 videos!
+    showDirectory: localStorage.getItem(STORAGE_KEYS.showDirectory) === "true",
+    activeDirCatId: "finance",
+    dirFilter: "",
+
     format: "all",           // all | long | short
-    showRelated: false,      // OFF by default as requested!
+    showRelated: false,      // OFF by default!
     activeRelatedCat: "all", // all | specific category name
     strictMode: true,
     langFilter: "all",       // all | hi | en
@@ -1015,9 +1178,15 @@
       "brandHomeBtn", "searchForm", "searchInput", "clearSearchBtn", "searchSubmitBtn",
       "searchSuggestions", "langSwitchBtn", "savedNavBtn", "savedCount", "themeToggleBtn",
       "settingsBtn", "apiStatusDot", "apiStatusLabel", "formatToggleGroup",
-      "relatedToggleBtn", "relatedCountBadge", "strictModeBtn", "langFilterSelect",
-      "sortSelect", "openAddUrlBtn", "relatedShelf", "relatedCategoryChips",
-      "topicBar", "quickTopicChips", "feedTitle", "feedSubtitle", "feedStats",
+      "directoryToggleBtn", "directoryStateBadge", "relatedToggleBtn", "relatedCountBadge",
+      "strictModeBtn", "langFilterSelect", "sortSelect", "openAddUrlBtn",
+      "directoryPanel", "closeDirectoryBtn", "directoryFilterForm", "directoryFilterInput",
+      "clearDirectoryFilterBtn", "directoryCategoryGrid", "directoryTopicsBox",
+      "directoryActiveCatLabel", "loadCategoryVideosBtn", "directoryTopicsGrid",
+      "relatedShelf", "relatedCategoryChips",
+      "homeCleanState", "heroSearchForm", "heroSearchInput", "heroSearchSubmitBtn",
+      "homeOpenDirectoryBtn", "homeDirectoryBtnText",
+      "feedMeta", "feedTitle", "feedSubtitle", "feedStats",
       "savedSubtabs", "savedTabBookmarks", "savedTabCustom", "savedTabOffline", "savedTabHistory",
       "offlineVaultBar", "offlineStorageInfo", "offlineFileInput", "importOfflineFileBtn",
       "loadingSkeleton", "exactSection", "exactSectionHead", "exactSectionTitle",
@@ -1261,6 +1430,7 @@
       node.textContent = t(key);
     });
     el.searchInput.placeholder = t("searchPlaceholder");
+    if (el.heroSearchInput) el.heroSearchInput.placeholder = t("searchPlaceholder");
     el.langSwitchBtn.textContent = state.uiLang === "en" ? "EN / हिं" : "हिं / EN";
     localStorage.setItem(STORAGE_KEYS.uiLang, state.uiLang);
   }
@@ -1465,20 +1635,25 @@
     return vods.length > 0 ? vods : mapped;
   }
 
-  async function runPipedSearch(query) {
+  async function runPipedSearch(query, { compact = false } = {}) {
     for (const base of PIPED_INSTANCES) {
       try {
         const requests = [fetchPipedEndpoint(base, query, "videos")];
+        if (!compact && state.format !== "short") {
+          requests.push(fetchPipedEndpoint(base, `${query} tutorial explained`, "videos").catch(() => []));
+        }
         if (state.format === "all" || state.format === "short") {
           requests.push(fetchPipedEndpoint(base, `${query} #shorts`, "all").catch(() => []));
         }
-        const [mainList, shortList] = await Promise.all(requests);
+        const lists = await Promise.all(requests);
         const merged = [];
         const seen = new Set();
-        for (const item of [...mainList, ...(shortList || [])]) {
-          if (!seen.has(item.id)) {
-            seen.add(item.id);
-            merged.push(item);
+        for (const list of lists) {
+          for (const item of (list || [])) {
+            if (!seen.has(item.id)) {
+              seen.add(item.id);
+              merged.push(item);
+            }
           }
         }
         if (merged.length > 0) return merged;
@@ -1490,9 +1665,9 @@
   }
 
   // Unified Search Dispatcher: API Key -> Android Native -> Piped CORS -> Local Curated
-  async function runSmartLiveSearch(query, maxResults = 24) {
+  async function runSmartLiveSearch(query, maxResults = 36, opts = {}) {
     if (state.apiKey && state.apiKey.trim().length > 10) {
-      const apiItems = await runYouTubeApiSearch(query, maxResults);
+      const apiItems = await runYouTubeApiSearch(query, Math.min(45, maxResults));
       return { items: apiItems, sourceLabel: "Live YouTube API" };
     }
 
@@ -1507,8 +1682,209 @@
       }
     }
 
-    const pipedItems = await runPipedSearch(query);
+    const pipedItems = await runPipedSearch(query, opts);
     return { items: pipedItems, sourceLabel: "Live YouTube Search" };
+  }
+
+  function resetToHome() {
+    state.view = "search";
+    state.query = "";
+    state.hasSearched = false;
+    state.usingLiveApi = false;
+    state.liveResults = [];
+    state.liveRelatedGroups = [];
+    state.activeRelatedCat = "all";
+    state.lastApiError = "";
+    state.isLoading = false;
+    if (el.searchInput) el.searchInput.value = "";
+    if (el.heroSearchInput) el.heroSearchInput.value = "";
+    if (el.clearSearchBtn) el.clearSearchBtn.hidden = true;
+    if (el.searchSuggestions) el.searchSuggestions.hidden = true;
+    render();
+  }
+
+  function toggleDirectory(force) {
+    state.showDirectory = typeof force === "boolean" ? force : !state.showDirectory;
+    localStorage.setItem(STORAGE_KEYS.showDirectory, String(state.showDirectory));
+    render();
+    if (state.showDirectory && el.directoryPanel) {
+      el.directoryPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+
+  function renderDirectoryPanel() {
+    if (!el.directoryCategoryGrid || !el.directoryTopicsGrid) return;
+    const filterQ = (state.dirFilter || "").trim().toLowerCase();
+    if (el.clearDirectoryFilterBtn) {
+      el.clearDirectoryFilterBtn.hidden = !filterQ;
+    }
+
+    const matchingCats = YOUTUBE_CATEGORIES.filter((cat) => {
+      if (!filterQ) return true;
+      return (
+        cat.name.toLowerCase().includes(filterQ) ||
+        cat.topics.some((tp) => tp.toLowerCase().includes(filterQ))
+      );
+    });
+
+    el.directoryCategoryGrid.innerHTML = "";
+
+    if (!matchingCats.length) {
+      if (el.directoryTopicsBox) el.directoryTopicsBox.hidden = true;
+      const customWrap = document.createElement("div");
+      customWrap.className = "dir-no-match";
+      const safeTerm = state.dirFilter.trim();
+      customWrap.innerHTML = `<span class="dir-no-match-text">No preset topic matched "${escapeHtml(safeTerm)}".</span>`;
+      const goBtn = document.createElement("button");
+      goBtn.type = "button";
+      goBtn.className = "primary-btn compact-btn";
+      goBtn.textContent = `Search YouTube for "${safeTerm}"`;
+      goBtn.addEventListener("click", () => executeSearch(safeTerm));
+      customWrap.appendChild(goBtn);
+      el.directoryCategoryGrid.appendChild(customWrap);
+      return;
+    }
+
+    if (el.directoryTopicsBox) el.directoryTopicsBox.hidden = false;
+
+    if (!matchingCats.some((c) => c.id === state.activeDirCatId)) {
+      state.activeDirCatId = matchingCats[0].id;
+    }
+
+    for (const cat of matchingCats) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const isActive = cat.id === state.activeDirCatId;
+      btn.className = `dir-cat-btn ${isActive ? "active" : ""}`;
+      btn.setAttribute("aria-pressed", String(isActive));
+      btn.innerHTML = `<span>${escapeHtml(cat.name)}</span><span class="dir-cat-count">${cat.topics.length}</span>`;
+      btn.addEventListener("click", () => {
+        state.activeDirCatId = cat.id;
+        loadCategoryCollection(cat);
+      });
+      el.directoryCategoryGrid.appendChild(btn);
+    }
+
+    const activeCat = matchingCats.find((c) => c.id === state.activeDirCatId) || matchingCats[0];
+    if (el.directoryActiveCatLabel) {
+      el.directoryActiveCatLabel.textContent = activeCat.name;
+    }
+    if (el.loadCategoryVideosBtn) {
+      el.loadCategoryVideosBtn.textContent = state.uiLang === "hi"
+        ? `${activeCat.name} के सभी वीडियो देखें`
+        : `Load All ${activeCat.name} Videos`;
+    }
+
+    const catNameMatched = filterQ && activeCat.name.toLowerCase().includes(filterQ);
+    const topicsToShow = filterQ && !catNameMatched
+      ? activeCat.topics.filter((tp) => tp.toLowerCase().includes(filterQ))
+      : activeCat.topics;
+
+    el.directoryTopicsGrid.innerHTML = "";
+    for (const topic of topicsToShow) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      const isTopicActive = state.hasSearched && state.query.toLowerCase() === topic.toLowerCase();
+      chip.className = `dir-topic-chip ${isTopicActive ? "active" : ""}`;
+      chip.textContent = topic;
+      chip.addEventListener("click", () => executeSearch(topic));
+      el.directoryTopicsGrid.appendChild(chip);
+    }
+  }
+
+  async function loadCategoryCollection(cat) {
+    if (!cat) return;
+    state.view = "search";
+    state.hasSearched = true;
+    state.activeDirCatId = cat.id;
+    state.query = cat.name;
+    state.activeRelatedCat = "all";
+    state.lastApiError = "";
+    state.isLoading = true;
+    state.usingLiveApi = true;
+
+    if (el.searchInput) el.searchInput.value = cat.name;
+    if (el.heroSearchInput) el.heroSearchInput.value = cat.name;
+    if (el.clearSearchBtn) el.clearSearchBtn.hidden = false;
+    if (el.searchSuggestions) el.searchSuggestions.hidden = true;
+
+    updateHeaderStatus();
+    renderDirectoryPanel();
+    renderSkeleton();
+
+    try {
+      const filterQ = (state.dirFilter || "").trim().toLowerCase();
+      const prioritized = filterQ
+        ? [
+            ...cat.topics.filter((tp) => tp.toLowerCase().includes(filterQ)),
+            ...cat.topics.filter((tp) => !tp.toLowerCase().includes(filterQ))
+          ]
+        : cat.topics;
+      const queries = prioritized.slice(0, 4);
+
+      const settled = await Promise.allSettled(
+        queries.map(async (q) => {
+          const res = await runSmartLiveSearch(q, 18, { compact: true });
+          return { q, res };
+        })
+      );
+
+      const combined = [];
+      const seen = new Set();
+      let sourceLabel = "Live YouTube Search";
+
+      for (const entry of settled) {
+        if (entry.status !== "fulfilled") continue;
+        const { q, res } = entry.value;
+        if (res.sourceLabel) sourceLabel = res.sourceLabel;
+        for (const item of (res.items || [])) {
+          if (!seen.has(item.id)) {
+            seen.add(item.id);
+            combined.push({
+              ...item,
+              category: q,
+              _score: Math.max(82, scoreRelevance(item, q))
+            });
+          }
+        }
+      }
+
+      // Append matching curated local videos if any belong to this category's topics
+      for (const v of allLocalVideos()) {
+        if (!seen.has(v.id) && !containsBlockedWord(v)) {
+          const bestTopicScore = Math.max(
+            scoreRelevance(v, cat.name),
+            ...cat.topics.map((tp) => scoreRelevance(v, tp))
+          );
+          if (bestTopicScore >= 55) {
+            seen.add(v.id);
+            combined.push({ ...v, _score: bestTopicScore });
+          }
+        }
+      }
+
+      if (combined.length > 0) {
+        state.liveSourceLabel = `${cat.name} · ${sourceLabel}`;
+        state.liveResults = combined;
+        state.usingLiveApi = true;
+      } else {
+        throw new Error("No videos returned for category");
+      }
+
+      if (state.showRelated) {
+        await fetchLiveRelatedGroups();
+      } else {
+        state.liveRelatedGroups = [];
+      }
+    } catch {
+      state.usingLiveApi = false;
+      state.liveResults = [];
+      state.liveRelatedGroups = [];
+      toast("Network busy — try searching a specific keyword or paste YouTube URL");
+    } finally {
+      state.isLoading = false;
+      render();
+    }
   }
 
   async function executeSearch(rawQuery) {
@@ -1534,27 +1910,38 @@
       return;
     }
 
+    if (!query) {
+      resetToHome();
+      return;
+    }
+
     state.view = "search";
-    state.query = query || "exponential moving average";
+    state.hasSearched = true;
+    state.query = query;
     state.activeRelatedCat = "all";
     state.lastApiError = "";
     el.searchInput.value = state.query;
-    el.clearSearchBtn.hidden = !state.query;
+    if (el.heroSearchInput) el.heroSearchInput.value = state.query;
+    el.clearSearchBtn.hidden = false;
     el.searchSuggestions.hidden = true;
-    syncQuickTopicHighlight();
     updateHeaderStatus();
 
     await fetchLiveSearch();
   }
 
   async function fetchLiveSearch() {
+    if (!state.query) {
+      resetToHome();
+      return;
+    }
+    state.hasSearched = true;
     state.isLoading = true;
     state.usingLiveApi = true;
     state.lastApiError = "";
     renderSkeleton();
 
     try {
-      const { items: rawVideos, sourceLabel } = await runSmartLiveSearch(state.query, 28);
+      const { items: rawVideos, sourceLabel } = await runSmartLiveSearch(state.query, 36);
       state.liveSourceLabel = sourceLabel;
 
       // Keep matching curated videos first for starter topics, then append live results
@@ -1606,7 +1993,7 @@
     const groups = await Promise.all(
       specs.map(async (spec) => {
         try {
-          const { items } = await runSmartLiveSearch(spec.liveQuery, 8);
+          const { items } = await runSmartLiveSearch(spec.liveQuery, 10, { compact: true });
           const deduped = items.filter((it) => !state.liveResults.some((main) => main.id === it.id));
           return {
             name: spec.name,
@@ -1678,6 +2065,10 @@
         return true;
       });
       return { exact: filtered, relatedGroups: [], totalRelated: 0, excluded: 0 };
+    }
+
+    if (!state.hasSearched || !state.query.trim()) {
+      return { exact: [], relatedGroups: [], totalRelated: 0, excluded: 0 };
     }
 
     const strictThreshold = state.strictMode ? state.strictness : 15;
@@ -1780,6 +2171,13 @@
 
   // Rendering Helpers
   function renderSkeleton() {
+    if (el.homeCleanState) el.homeCleanState.hidden = true;
+    if (el.feedMeta) {
+      el.feedMeta.hidden = false;
+      el.feedTitle.textContent = state.query || "Searching...";
+      el.feedSubtitle.textContent = "Searching live YouTube videos...";
+      el.feedStats.innerHTML = "";
+    }
     el.loadingSkeleton.hidden = false;
     el.exactSection.hidden = true;
     el.relatedResultsSection.hidden = true;
@@ -1916,13 +2314,36 @@
     updateHeaderStatus();
 
     const data = computeViewData();
+    const isCleanHome = state.view === "search" && !state.hasSearched;
+    const showDirPanel = state.view === "search" && state.showDirectory;
+
+    if (el.homeCleanState) el.homeCleanState.hidden = !isCleanHome;
+    if (el.feedMeta) el.feedMeta.hidden = isCleanHome;
+
+    // Categories & Topics Directory Toggle & Panel
+    if (el.directoryToggleBtn) {
+      el.directoryToggleBtn.hidden = state.view === "saved";
+      el.directoryToggleBtn.classList.toggle("active", showDirPanel);
+      el.directoryToggleBtn.setAttribute("aria-pressed", String(showDirPanel));
+      el.directoryToggleBtn.setAttribute("aria-expanded", String(showDirPanel));
+    }
+    if (el.directoryStateBadge) {
+      el.directoryStateBadge.textContent = showDirPanel ? t("dirOn") : t("dirOff");
+    }
+    if (el.directoryPanel) {
+      el.directoryPanel.hidden = !showDirPanel;
+      if (showDirPanel) renderDirectoryPanel();
+    }
+    if (el.homeDirectoryBtnText) {
+      el.homeDirectoryBtnText.textContent = showDirPanel ? t("dirHideBtn") : t("dirOpenBtn");
+    }
 
     // Update Related Toggle Button State
     el.relatedToggleBtn.classList.toggle("active", state.showRelated);
     el.relatedToggleBtn.setAttribute("aria-pressed", String(state.showRelated));
     el.relatedToggleBtn.setAttribute("aria-expanded", String(state.showRelated));
     el.relatedCountBadge.textContent = String(data.totalRelated);
-    el.relatedToggleBtn.hidden = state.view === "saved";
+    el.relatedToggleBtn.hidden = state.view === "saved" || isCleanHome;
 
     // Strict Focus Button
     el.strictModeBtn.classList.toggle("active", state.strictMode);
@@ -1938,7 +2359,6 @@
     // View Chrome Visibility
     el.savedSubtabs.hidden = state.view !== "saved";
     el.offlineVaultBar.hidden = !(state.view === "saved" && state.savedTab === "offline");
-    el.topicBar.hidden = state.view === "saved";
 
     // Saved tab highlights
     document.querySelectorAll("[data-saved-tab]").forEach((btn) => {
@@ -1946,7 +2366,7 @@
     });
 
     // Related Categories Chip Shelf (shown ONLY when button toggled ON)
-    const showShelf = state.view === "search" && state.showRelated && data.relatedGroups.length > 0;
+    const showShelf = !isCleanHome && state.view === "search" && state.showRelated && data.relatedGroups.length > 0;
     el.relatedShelf.hidden = !showShelf;
     if (showShelf) {
       el.relatedCategoryChips.innerHTML = "";
@@ -1987,7 +2407,7 @@
         ? "Local videos & audio stored inside your browser (IndexedDB). Plays 100% offline with true screen-off background audio!"
         : "Your personal distraction-free library stored in this browser.";
       el.feedStats.innerHTML = `<span class="stat-pill">${data.exact.length} ${state.savedTab === "offline" ? "files" : "videos"}</span>`;
-    } else {
+    } else if (!isCleanHome) {
       el.feedTitle.textContent = state.query;
       el.feedSubtitle.textContent = state.lastApiError
         ? `API issue: ${state.lastApiError} — showing verified local library.`
@@ -2017,7 +2437,7 @@
     el.exactLongGrid.innerHTML = "";
     el.exactShortGrid.innerHTML = "";
 
-    const showExact = data.exact.length > 0;
+    const showExact = !isCleanHome && data.exact.length > 0;
     el.exactSection.hidden = !showExact;
 
     if (showExact) {
@@ -2042,7 +2462,7 @@
         ? data.relatedGroups
         : data.relatedGroups.filter((g) => g.name === state.activeRelatedCat);
 
-    const showRelatedSection = state.view === "search" && state.showRelated && activeGroups.length > 0;
+    const showRelatedSection = !isCleanHome && state.view === "search" && state.showRelated && activeGroups.length > 0;
     el.relatedResultsSection.hidden = !showRelatedSection;
     el.relatedGroupsContainer.innerHTML = "";
 
@@ -2083,7 +2503,7 @@
     }
 
     // Empty State (e.g., arbitrary keyword without API key, or empty Saved list)
-    const nothingToShow = !showExact && !showRelatedSection;
+    const nothingToShow = !isCleanHome && !showExact && !showRelatedSection;
     el.emptyState.hidden = !nothingToShow;
     if (nothingToShow) {
       renderEmptyState();
@@ -2158,13 +2578,6 @@
       });
       el.emptyActions.appendChild(relaxBtn);
     }
-  }
-
-  function syncQuickTopicHighlight() {
-    const q = state.query.toLowerCase();
-    el.quickTopicChips.querySelectorAll(".topic-chip").forEach((chip) => {
-      chip.classList.toggle("active", chip.dataset.query.toLowerCase() === q);
-    });
   }
 
   // Bookmarks & History
@@ -2722,7 +3135,7 @@
     el.addUrlModal.hidden = true;
   }
 
-  // Live Autocomplete Suggestions
+  // Live Autocomplete Suggestions (across all YouTube Categories & Topics)
   function updateSearchSuggestions() {
     const q = el.searchInput.value.trim().toLowerCase();
     el.clearSearchBtn.hidden = !q;
@@ -2732,20 +3145,22 @@
       return;
     }
 
-    const topics = [
-      "exponential moving average",
-      "EMA 9 21 crossover",
-      "200 EMA trading strategy",
-      "5 EMA intraday strategy",
-      "RSI and MACD",
-      "candlestick patterns price action",
-      "support and resistance",
-      "risk management position sizing",
-      "fundamental analysis stocks",
-      "python tutorial beginners"
-    ];
+    const allTopics = [];
+    const seen = new Set();
+    for (const cat of YOUTUBE_CATEGORIES) {
+      if (!seen.has(cat.name.toLowerCase())) {
+        seen.add(cat.name.toLowerCase());
+        allTopics.push(cat.name);
+      }
+      for (const tp of cat.topics) {
+        if (!seen.has(tp.toLowerCase())) {
+          seen.add(tp.toLowerCase());
+          allTopics.push(tp);
+        }
+      }
+    }
 
-    const matches = topics.filter((tp) => tp.toLowerCase().includes(q) && tp.toLowerCase() !== q).slice(0, 5);
+    const matches = allTopics.filter((tp) => tp.toLowerCase().includes(q) && tp.toLowerCase() !== q).slice(0, 6);
     if (!matches.length) {
       el.searchSuggestions.hidden = true;
       return;
@@ -2769,8 +3184,7 @@
   // Event Binding
   function bindEvents() {
     el.brandHomeBtn.addEventListener("click", () => {
-      state.view = "search";
-      executeSearch("exponential moving average");
+      resetToHome();
     });
 
     el.searchForm.addEventListener("submit", (e) => {
@@ -2778,14 +3192,63 @@
       executeSearch(el.searchInput.value);
     });
 
+    if (el.heroSearchForm) {
+      el.heroSearchForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        executeSearch(el.heroSearchInput.value);
+      });
+    }
+
+    if (el.homeOpenDirectoryBtn) {
+      el.homeOpenDirectoryBtn.addEventListener("click", () => toggleDirectory());
+    }
+
+    if (el.directoryToggleBtn) {
+      el.directoryToggleBtn.addEventListener("click", () => toggleDirectory());
+    }
+
+    if (el.closeDirectoryBtn) {
+      el.closeDirectoryBtn.addEventListener("click", () => toggleDirectory(false));
+    }
+
+    if (el.directoryFilterForm) {
+      el.directoryFilterForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const val = el.directoryFilterInput.value.trim();
+        if (val) executeSearch(val);
+      });
+    }
+
+    if (el.directoryFilterInput) {
+      el.directoryFilterInput.addEventListener("input", () => {
+        state.dirFilter = el.directoryFilterInput.value;
+        renderDirectoryPanel();
+      });
+    }
+
+    if (el.clearDirectoryFilterBtn) {
+      el.clearDirectoryFilterBtn.addEventListener("click", () => {
+        state.dirFilter = "";
+        el.directoryFilterInput.value = "";
+        renderDirectoryPanel();
+        el.directoryFilterInput.focus();
+      });
+    }
+
+    if (el.loadCategoryVideosBtn) {
+      el.loadCategoryVideosBtn.addEventListener("click", () => {
+        const activeCat = YOUTUBE_CATEGORIES.find((c) => c.id === state.activeDirCatId) || YOUTUBE_CATEGORIES[0];
+        if (activeCat) loadCategoryCollection(activeCat);
+      });
+    }
+
     el.searchInput.addEventListener("input", updateSearchSuggestions);
     el.searchInput.addEventListener("blur", () => {
       setTimeout(() => { el.searchSuggestions.hidden = true; }, 140);
     });
 
     el.clearSearchBtn.addEventListener("click", () => {
-      el.searchInput.value = "";
-      el.clearSearchBtn.hidden = true;
+      resetToHome();
       el.searchInput.focus();
     });
 
@@ -2846,8 +3309,10 @@
     el.formatToggleGroup.querySelectorAll(".seg-btn").forEach((btn) => {
       btn.addEventListener("click", async () => {
         state.format = btn.dataset.format;
-        if (state.view === "search" && state.usingLiveApi) {
-          await fetchLiveSearch();
+        if (state.view === "search" && state.hasSearched && state.usingLiveApi) {
+          const matchedCat = YOUTUBE_CATEGORIES.find((c) => c.name === state.query);
+          if (matchedCat) await loadCategoryCollection(matchedCat);
+          else await fetchLiveSearch();
         } else {
           render();
         }
@@ -2858,7 +3323,7 @@
     el.relatedToggleBtn.addEventListener("click", async () => {
       state.showRelated = !state.showRelated;
       state.activeRelatedCat = "all";
-      if (state.showRelated && state.usingLiveApi && !state.liveRelatedGroups.length) {
+      if (state.showRelated && state.hasSearched && state.usingLiveApi && !state.liveRelatedGroups.length) {
         state.isLoading = true;
         renderSkeleton();
         await fetchLiveRelatedGroups();
@@ -2893,13 +3358,6 @@
     el.sortSelect.addEventListener("change", () => {
       state.sort = el.sortSelect.value;
       render();
-    });
-
-    // Quick Topic Chips
-    el.quickTopicChips.querySelectorAll(".topic-chip").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        executeSearch(chip.dataset.query);
-      });
     });
 
     // Player Modal Events
@@ -3023,8 +3481,10 @@
       scheduleAutoLock();
       toast("Settings saved");
 
-      if (state.apiKey.length > 10 && state.view === "search") {
-        await fetchLiveSearch();
+      if (state.apiKey.length > 10 && state.view === "search" && state.hasSearched) {
+        const matchedCat = YOUTUBE_CATEGORIES.find((c) => c.name === state.query);
+        if (matchedCat) await loadCategoryCollection(matchedCat);
+        else await fetchLiveSearch();
       } else {
         render();
       }
@@ -3108,9 +3568,9 @@
     applyTheme();
     applyUiLang();
     el.searchInput.value = state.query;
-    el.clearSearchBtn.hidden = false;
+    el.clearSearchBtn.hidden = !state.query;
+    if (el.heroSearchInput) el.heroSearchInput.value = state.query;
     bindEvents();
-    syncQuickTopicHighlight();
     render();
     loadOfflineVaultMeta();
     setupPwa();
