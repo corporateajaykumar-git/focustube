@@ -1,10 +1,10 @@
-/* FocusTube Service Worker — caches app shell for instant mobile launch */
-const CACHE_NAME = "focustube-shell-v9";
+/* FocusTube Service Worker — Network-First with Offline Cache Fallback */
+const CACHE_NAME = "focustube-shell-v10";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css",
-  "./app.js",
+  "./styles.css?v=10",
+  "./app.js?v=10",
   "./manifest.json",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -37,18 +37,16 @@ self.addEventListener("fetch", (event) => {
   // Only cache same-origin app shell assets; let YouTube embeds/API hit network directly
   if (url.origin !== self.location.origin) return;
 
+  // Network-First for HTML/JS/CSS so updates arrive immediately when online, offline fallback via cache
   event.respondWith(
-    caches.match(req).then((cached) => {
-      const networkFetch = fetch(req)
-        .then((resp) => {
-          if (resp && resp.status === 200 && resp.type === "basic") {
-            const copy = resp.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-          }
-          return resp;
-        })
-        .catch(() => cached);
-      return cached || networkFetch;
-    })
+    fetch(req)
+      .then((resp) => {
+        if (resp && resp.status === 200 && resp.type === "basic") {
+          const copy = resp.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+        }
+        return resp;
+      })
+      .catch(() => caches.match(req))
   );
 });
