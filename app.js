@@ -954,8 +954,11 @@
 
   const STOPWORDS = new Set([
     "how", "to", "what", "is", "the", "a", "an", "in", "on", "of", "for", "and", "or",
-    "kaise", "kya", "kam", "kaam", "karta", "hai", "se", "related", "video", "videos",
-    "mujhe", "dekhni", "ki", "ko", "ke", "mein", "me", "par", "pe", "with", "work", "works"
+    "kaise", "kya", "kam", "kaam", "karta", "karti", "karte", "hai", "hain", "ho", "se",
+    "related", "video", "videos", "mujhe", "dekhni", "dekhna", "chahiye", "batao", "samjhao",
+    "ki", "ko", "ke", "ka", "mein", "me", "par", "pe", "with", "work", "works",
+    "wala", "wali", "wale", "sabhi", "sari", "puri", "kuch", "bhi", "kare", "karo", "lagaye",
+    "hindi", "english", "tutorial", "full", "course", "step", "by"
   ]);
 
   // Application State
@@ -1255,8 +1258,9 @@
 
   function updateHeaderStatus() {
     const hasKey = Boolean(state.apiKey && state.apiKey.trim().length > 10);
-    el.apiStatusDot.classList.toggle("connected", hasKey);
-    el.apiStatusLabel.textContent = hasKey ? "Live YT API" : "API Setup";
+    const hasAndroidBridge = Boolean(window.FocusTubeAndroid && typeof window.FocusTubeAndroid.searchYouTube === "function");
+    el.apiStatusDot.classList.toggle("connected", true);
+    el.apiStatusLabel.textContent = hasKey ? "YT API Key" : (hasAndroidBridge ? "Live App" : "Live Search");
     el.modalApiBadge.textContent = hasKey ? "Connected" : "Optional";
     el.savedCount.textContent = String(state.bookmarks.length + state.customVideos.length + state.offlineItems.length);
     el.savedNavBtn.classList.toggle("active", state.view === "saved");
@@ -1346,6 +1350,153 @@
       .filter(Boolean);
   }
 
+  function detectHindiText(text) {
+    const tCheck = (text || "").toLowerCase();
+    return /[\u0900-\u097F]/.test(tCheck) || /\b(hindi|hinglish|kaise|kya|sikhe|samjhe|batao|trading|share market)\b/.test(tCheck);
+  }
+
+  // Native Android APK Bridge (zero CORS, direct YouTube search)
+  function runAndroidNativeSearch(query, format = "all") {
+    return new Promise((resolve, reject) => {
+      if (!window.FocusTubeAndroid || typeof window.FocusTubeAndroid.searchYouTube !== "function") {
+        reject(new Error("Android bridge unavailable"));
+        return;
+      }
+      const cbName = `__ftNativeCb_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const timer = setTimeout(() => {
+        delete window[cbName];
+        reject(new Error("Android search timeout"));
+      }, 12000);
+
+      window[cbName] = (payload) => {
+        clearTimeout(timer);
+        delete window[cbName];
+        try {
+          const parsed = typeof payload === "string" ? JSON.parse(payload) : payload;
+          if (!Array.isArray(parsed)) {
+            resolve([]);
+            return;
+          }
+          const normalized = parsed
+            .filter((item) => item && item.id && item.title)
+            .map((item) => {
+              const durSec = Number(item.durationSec || 0);
+              const isShort = Boolean(item.isShort) || (durSec > 0 && durSec <= 62) || /#shorts?\b/i.test(item.title);
+              return {
+                id: String(item.id),
+                title: String(item.title),
+                channel: String(item.channel || "YouTube"),
+                format: isShort ? "short" : "long",
+                durationSec: durSec,
+                durationLabel: item.duration || (durSec > 0 ? formatDuration(durSec) : (isShort ? "Short" : "Video")),
+                views: item.views || "",
+                category: query,
+                lang: detectHindiText(item.title) ? "hi" : "en",
+                tags: tokenizeQuery(query),
+                description: item.description || `${item.channel || "YouTube"} · ${query}`,
+                thumbUrl: `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`
+              };
+            });
+          resolve(normalized);
+        } catch (err) {
+          reject(err);
+        }
+      };
+
+      try {
+        window.FocusTubeAndroid.searchYouTube(String(query), String(format), cbName);
+      } catch (err) {
+        clearTimeout(timer);
+        delete window[cbName];
+        reject(err);
+      }
+    });
+  }
+
+  // Browser / PWA Keyless Live Search via CORS-enabled Piped endpoint
+  const PIPED_INSTANCES = [
+    "https://api.piped.private.coffee"
+  ];
+
+  async function fetchPipedEndpoint(baseUrl, query, filter) {
+    const url = `${baseUrl}/search?q=${encodeURIComponent(query)}&filter=${encodeURIComponent(filter)}`;
+    const resp = await fetch(url, { mode: "cors" });
+    if (!resp.ok) throw new Error(`Search HTTP ${resp.status}`);
+    const data = await resp.json();
+    const items = Array.isArray(data.items) ? data.items : [];
+    return items
+      .filter((it) => it && it.type === "stream" && typeof it.url === "string" && it.url.includes("v="))
+      .map((it) => {
+        const match = it.url.match(/[?&]v=([a-zA-Z0-9_-]{11})/);
+        if (!match) return null;
+        const vid = match[1];
+        const durSec = Number(it.duration || 0);
+        const title = it.title || "";
+        const isShort = Boolean(it.isShort) || (durSec > 0 && durSec <= 62) || /#shorts?\b/i.test(title);
+        return {
+          id: vid,
+          title,
+          channel: it.uploaderName || "YouTube",
+          format: isShort ? "short" : "long",
+          durationSec: durSec,
+          durationLabel: durSec > 0 ? formatDuration(durSec) : (isShort ? "Short" : "Video"),
+          views: it.views ? formatViews(it.views) : "",
+          category: query,
+          lang: detectHindiText(`${title} ${it.shortDescription || ""}`) ? "hi" : "en",
+          tags: tokenizeQuery(query),
+          description: (it.shortDescription || "").slice(0, 320),
+          thumbUrl: it.thumbnail || `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`
+        };
+      })
+      .filter(Boolean);
+  }
+
+  async function runPipedSearch(query) {
+    for (const base of PIPED_INSTANCES) {
+      try {
+        const requests = [fetchPipedEndpoint(base, query, "videos")];
+        if (state.format === "all" || state.format === "short") {
+          requests.push(fetchPipedEndpoint(base, `${query} #shorts`, "all").catch(() => []));
+        }
+        const [mainList, shortList] = await Promise.all(requests);
+        const merged = [];
+        const seen = new Set();
+        for (const item of [...mainList, ...(shortList || [])]) {
+          if (!seen.has(item.id)) {
+            seen.add(item.id);
+            merged.push(item);
+          }
+        }
+        if (merged.length > 0) return merged;
+      } catch {
+        // try next instance
+      }
+    }
+    throw new Error("Live keyless search unavailable");
+  }
+
+  // Unified Search Dispatcher: API Key -> Android Native -> Piped CORS -> Local Curated
+  async function runSmartLiveSearch(query, maxResults = 24) {
+    if (state.apiKey && state.apiKey.trim().length > 10) {
+      const apiItems = await runYouTubeApiSearch(query, maxResults);
+      return { items: apiItems, sourceLabel: "Live YouTube API" };
+    }
+
+    if (window.FocusTubeAndroid && typeof window.FocusTubeAndroid.searchYouTube === "function") {
+      try {
+        const nativeItems = await runAndroidNativeSearch(query, state.format);
+        if (nativeItems.length > 0) {
+          return { items: nativeItems, sourceLabel: "Live YouTube (App)" };
+        }
+      } catch {
+        // fallback to Piped
+      }
+    }
+
+    const pipedItems = await runPipedSearch(query);
+    return { items: pipedItems, sourceLabel: "Live YouTube Search" };
+  }
+
   async function executeSearch(rawQuery) {
     const query = (rawQuery || "").trim();
 
@@ -1365,7 +1516,7 @@
         tags: ["direct"],
         description: "Loaded directly in FocusTube distraction-free theater."
       };
-      openPlayer(vidObj, [vidObj]);
+      openPlayer(vidObj, [vidObj], { userGesture: true });
       return;
     }
 
@@ -1379,14 +1530,7 @@
     syncQuickTopicHighlight();
     updateHeaderStatus();
 
-    if (state.apiKey && state.apiKey.trim().length > 10) {
-      await fetchLiveSearch();
-    } else {
-      state.usingLiveApi = false;
-      state.liveResults = [];
-      state.liveRelatedGroups = [];
-      render();
-    }
+    await fetchLiveSearch();
   }
 
   async function fetchLiveSearch() {
@@ -1396,19 +1540,35 @@
     renderSkeleton();
 
     try {
-      const rawVideos = await runYouTubeApiSearch(state.query, 28);
-      state.liveResults = rawVideos;
+      const { items: rawVideos, sourceLabel } = await runSmartLiveSearch(state.query, 28);
+      state.liveSourceLabel = sourceLabel;
 
-      // Build dynamic related categories for ANY keyword
+      // Keep matching curated videos first for starter topics, then append live results
+      const localMatches = allLocalVideos().filter((v) => {
+        const sc = scoreRelevance(v, state.query);
+        return sc >= 65 && !containsBlockedWord(v);
+      });
+      const seenIds = new Set(localMatches.map((v) => v.id));
+      state.liveResults = [
+        ...localMatches,
+        ...rawVideos.filter((v) => !seenIds.has(v.id))
+      ];
+
       if (state.showRelated) {
         await fetchLiveRelatedGroups();
       } else {
         state.liveRelatedGroups = [];
       }
     } catch (err) {
-      state.lastApiError = err.message || "Could not connect to YouTube API.";
+      state.lastApiError = "";
       state.usingLiveApi = false;
-      toast("YouTube API error — showing fallback library");
+      state.liveResults = [];
+      state.liveRelatedGroups = [];
+      // Only toast if local library also has zero matches
+      const hasLocal = allLocalVideos().some((v) => scoreRelevance(v, state.query) >= 45);
+      if (!hasLocal) {
+        toast("Network busy — connect API key or paste YouTube URL");
+      }
     } finally {
       state.isLoading = false;
       render();
@@ -1423,16 +1583,16 @@
     if (!specs.length) {
       const base = state.query;
       specs = [
-        { name: `${base} Basics`, reason: "Foundational concepts & explanation", liveQuery: `${base} fundamentals explained` },
-        { name: `${base} Examples`, reason: "Practical examples & walkthroughs", liveQuery: `${base} practical examples tutorial` },
-        { name: `${base} Mistakes & Tips`, reason: "Common pitfalls & best practices", liveQuery: `${base} mistakes tips beginners` }
+        { name: `${base} Basics`, reason: "Foundational concepts & explanation", liveQuery: `${base} basics explained` },
+        { name: `${base} Examples`, reason: "Practical examples & walkthroughs", liveQuery: `${base} examples tutorial` },
+        { name: `${base} Tips & Mistakes`, reason: "Common pitfalls & best practices", liveQuery: `${base} tips beginners` }
       ];
     }
 
     const groups = await Promise.all(
       specs.map(async (spec) => {
         try {
-          const items = await runYouTubeApiSearch(spec.liveQuery, 8);
+          const { items } = await runSmartLiveSearch(spec.liveQuery, 8);
           const deduped = items.filter((it) => !state.liveResults.some((main) => main.id === it.id));
           return {
             name: spec.name,
@@ -1509,10 +1669,17 @@
     const strictThreshold = state.strictMode ? state.strictness : 15;
 
     if (state.usingLiveApi) {
-      const { items: exact, excluded } = filterAndSort(state.liveResults, {
+      const liveThreshold = state.strictMode ? Math.min(state.strictness, 35) : 0;
+      let { items: exact, excluded } = filterAndSort(state.liveResults, {
         applyStrict: true,
-        minScore: strictThreshold
+        minScore: liveThreshold
       });
+      // If YouTube returned valid non-blocked results whose titles are in Hindi/another script, keep non-blocked results instead of showing blank screen
+      if (exact.length === 0 && state.liveResults.length > 0) {
+        const fallback = filterAndSort(state.liveResults, { applyStrict: false, minScore: 0 });
+        exact = fallback.items;
+        excluded = fallback.excluded;
+      }
       const relatedGroups = state.liveRelatedGroups.map((g) => ({
         name: g.name,
         reason: g.reason,
@@ -1821,7 +1988,7 @@
       }
       pills.push(
         `<span class="stat-pill ${state.usingLiveApi ? "api-pill" : ""}">${
-          state.usingLiveApi ? "Live YouTube API" : "Curated Library"
+          state.usingLiveApi ? escapeHtml(state.liveSourceLabel || "Live YouTube") : "Curated Library"
         }</span>`
       );
       el.feedStats.innerHTML = pills.join("");
@@ -2391,8 +2558,11 @@
         el.iframeStage.innerHTML = `<div style="padding:24px;color:#fff;font-size:13px;">Could not load offline file.</div>`;
       }
     } else {
-      // Clean distraction-free YouTube nocookie embed (rel=0 keeps suggestions strictly on same channel)
-      const embedSrc = `https://www.youtube-nocookie.com/embed/${video.id}?rel=0&modestbranding=1&iv_load_policy=3&autoplay=1`;
+      // Clean distraction-free YouTube embed (rel=0 keeps suggestions strictly on same channel)
+      const originParam = location.origin && location.origin.startsWith("http")
+        ? `&origin=${encodeURIComponent(location.origin)}`
+        : "";
+      const embedSrc = `https://www.youtube.com/embed/${video.id}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&enablejsapi=1&autoplay=1${originParam}`;
       el.iframeStage.innerHTML = `<iframe src="${embedSrc}" title="${escapeHtml(video.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
     }
 
