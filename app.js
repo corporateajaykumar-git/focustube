@@ -2370,27 +2370,46 @@
   }
 
   // === Audio Focus Mode & Lock-Screen MediaSession ===
+  function notifyAndroidAudioKeepAlive(active, title, pocketDim) {
+    if (window.FocusTubeAndroid && typeof window.FocusTubeAndroid.setAudioKeepAlive === "function") {
+      try {
+        window.FocusTubeAndroid.setAudioKeepAlive(Boolean(active), String(title || "FocusTube Audio"), Boolean(pocketDim));
+      } catch {
+        // ignore
+      }
+    }
+  }
+
   function setAudioFocusMode(active) {
     state.audioFocusActive = Boolean(active);
     el.playerAudioModeBtn.setAttribute("aria-pressed", String(state.audioFocusActive));
     el.playerAudioModeBtn.classList.toggle("active", state.audioFocusActive);
     el.stageShell.classList.toggle("audio-active", state.audioFocusActive);
+    document.body.classList.toggle("pocket-blackout", state.audioFocusActive);
     el.audioFocusCurtain.hidden = !state.audioFocusActive;
 
     if (state.audioFocusActive && state.activeVideo) {
       el.audioCurtainTitle.textContent = state.activeVideo.title;
       if (state.activeVideo.isOfflineLocal) {
-        el.audioCurtainSub.textContent = "Playing local Offline Vault media — screen-off background audio works natively!";
-        el.audioCurtainNote.textContent = "Aap ab mobile screen lock/off karke aaram se audio sun sakte hain. Lock-screen se Play/Pause bhi chalega.";
+        el.audioCurtainSub.textContent = "Playing local Offline Vault media — screen-off background audio active!";
+        el.audioCurtainNote.textContent = "Aap ab mobile screen lock/off karke bhi audio sun sakte hain (Notification bar mein control dikhega).";
         el.audioOpenYtBtn.hidden = true;
+        notifyAndroidAudioKeepAlive(true, state.activeVideo.title, false);
       } else {
-        el.audioCurtainSub.textContent = "AMOLED dark curtain active to save battery & reduce visual distraction while listening.";
-        el.audioCurtainNote.textContent = "Zaroori Note: YouTube ki policy & mobile browser rules ki wajah se embedded YouTube video screen off karne par band ho jata hai. Screen-off audio ke liye neeche YouTube App (Premium) / Brave browser kholen, ya apni local audio/video file Offline Vault mein daalein.";
+        const hasApp = Boolean(window.FocusTubeAndroid && typeof window.FocusTubeAndroid.setAudioKeepAlive === "function");
+        el.audioCurtainSub.textContent = hasApp
+          ? "Pocket OLED Blackout Mode ON — screen dimmed to minimum while YouTube audio stays playing."
+          : "AMOLED dark curtain active to save battery while listening.";
+        el.audioCurtainNote.textContent = "Screen-Off Info: Phone ko jeb mein rakhne ke liye screen pure black & dim kar di hai taaki battery na kharch ho aur YouTube audio chalta rahe. (Power button se hardware lock karne par YouTube apni policy ki wajah se embed rok deta hai — hardware screen-off ke liye Offline Vault ya YouTube App use karein.)";
         el.audioOpenYtBtn.hidden = false;
         el.audioOpenYtBtn.href = state.activeVideo.format === "short"
           ? `https://www.youtube.com/shorts/${state.activeVideo.id}`
           : `https://www.youtube.com/watch?v=${state.activeVideo.id}`;
+        notifyAndroidAudioKeepAlive(true, state.activeVideo.title, true);
       }
+    } else {
+      const keepOfflineOnly = Boolean(state.activeVideo && state.activeVideo.isOfflineLocal);
+      notifyAndroidAudioKeepAlive(keepOfflineOnly, state.activeVideo ? state.activeVideo.title : "", false);
     }
   }
 
@@ -2545,6 +2564,7 @@
     el.iframeStage.classList.toggle("is-audio-only", Boolean(video.isOfflineLocal && video.mediaType === "audio"));
 
     if (video.isOfflineLocal) {
+      notifyAndroidAudioKeepAlive(true, video.title, false);
       try {
         const rec = await getOfflineBlobRecord(video.id);
         if (!rec || !rec.blob) throw new Error("Missing offline file");
@@ -2619,14 +2639,15 @@
 
   function closePlayer() {
     exitFullscreenUnlock();
+    state.activeVideo = null;
     setAudioFocusMode(false);
+    notifyAndroidAudioKeepAlive(false, "", false);
     el.playerModal.hidden = true;
     el.iframeStage.innerHTML = ""; // stop playback cleanly
     if (state.activeObjectUrl) {
       URL.revokeObjectURL(state.activeObjectUrl);
       state.activeObjectUrl = null;
     }
-    state.activeVideo = null;
     document.body.style.overflow = "";
   }
 
