@@ -1424,7 +1424,7 @@
     if (!resp.ok) throw new Error(`Search HTTP ${resp.status}`);
     const data = await resp.json();
     const items = Array.isArray(data.items) ? data.items : [];
-    return items
+    const mapped = items
       .filter((it) => it && it.type === "stream" && typeof it.url === "string" && it.url.includes("v="))
       .map((it) => {
         const match = it.url.match(/[?&]v=([a-zA-Z0-9_-]{11})/);
@@ -1432,23 +1432,28 @@
         const vid = match[1];
         const durSec = Number(it.duration || 0);
         const title = it.title || "";
+        const isLive = durSec <= 0;
         const isShort = Boolean(it.isShort) || (durSec > 0 && durSec <= 62) || /#shorts?\b/i.test(title);
         return {
           id: vid,
           title,
           channel: it.uploaderName || "YouTube",
           format: isShort ? "short" : "long",
-          durationSec: durSec,
-          durationLabel: durSec > 0 ? formatDuration(durSec) : (isShort ? "Short" : "Video"),
+          durationSec: Math.max(0, durSec),
+          durationLabel: durSec > 0 ? formatDuration(durSec) : (isShort ? "Short" : "Live"),
           views: it.views ? formatViews(it.views) : "",
           category: query,
           lang: detectHindiText(`${title} ${it.shortDescription || ""}`) ? "hi" : "en",
           tags: tokenizeQuery(query),
           description: (it.shortDescription || "").slice(0, 320),
-          thumbUrl: it.thumbnail || `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`
+          thumbUrl: `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
+          _isLive: isLive
         };
       })
       .filter(Boolean);
+
+    const vods = mapped.filter((v) => !v._isLive);
+    return vods.length > 0 ? vods : mapped;
   }
 
   async function runPipedSearch(query) {
@@ -1807,9 +1812,11 @@
       "Python Programming": "Python",
       "Offline Vault": "OFFLINE"
     };
+    const cleanCat = (video.category || "Video").replace(/\s*&\s*$/, "").trim();
+    const shortWordBadge = cleanCat.split(/\s+/).slice(0, 2).join(" ");
     const catBadge = video.format === "short"
       ? "SHORT"
-      : (shortBadgeMap[video.category] || (video.category || "Video").replace(/\s*&\s*$/, "").slice(0, 14));
+      : (shortBadgeMap[video.category] || (shortWordBadge.length <= 14 ? shortWordBadge : cleanCat.split(/\s+/)[0]));
 
     card.innerHTML = `
       <div class="thumb-wrap" style="background:${fallbackThumbGradient(video.category)}">

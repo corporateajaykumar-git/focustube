@@ -1,5 +1,5 @@
 /* FocusTube Service Worker — caches app shell for instant mobile launch */
-const CACHE_NAME = "focustube-shell-v5";
+const CACHE_NAME = "focustube-shell-v6";
 const APP_SHELL = [
   "./",
   "./index.html",
