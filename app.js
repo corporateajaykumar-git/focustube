@@ -2623,11 +2623,11 @@
         el.iframeStage.innerHTML = `<div style="padding:24px;color:#fff;font-size:13px;">Could not load offline file.</div>`;
       }
     } else {
-      // Clean distraction-free YouTube embed (rel=0 keeps suggestions strictly on same channel)
+      // Clean distraction-free YouTube Privacy-Enhanced embed (rel=0 keeps suggestions strictly on same channel)
       const originParam = location.origin && location.origin.startsWith("http")
         ? `&origin=${encodeURIComponent(location.origin)}`
         : "";
-      const embedSrc = `https://www.youtube.com/embed/${video.id}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&enablejsapi=1&autoplay=1${originParam}`;
+      const embedSrc = `https://www.youtube-nocookie.com/embed/${video.id}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&enablejsapi=1&autoplay=1${originParam}`;
       el.iframeStage.innerHTML = `<iframe src="${embedSrc}" title="${escapeHtml(video.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
     }
 
