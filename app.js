@@ -14,7 +14,9 @@
     notes: "focustube_notes_v1",
     autoFullscreen: "focustube_auto_fullscreen_v1",
     autoLockSec: "focustube_auto_lock_sec_v1",
-    showDirectory: "focustube_show_directory_v1"
+    showDirectory: "focustube_show_directory_v1",
+    progress: "focustube_progress_v1",
+    playbackSpeed: "focustube_speed_v1"
   };
 
   const DEFAULT_BLOCKED = [
@@ -1145,8 +1147,12 @@
     customVideos: loadJson(STORAGE_KEYS.customVideos, []),
     history: loadJson(STORAGE_KEYS.history, []),
     notes: loadJson(STORAGE_KEYS.notes, {}),
+    progressMap: loadJson(STORAGE_KEYS.progress, {}),
+    playbackSpeed: Number(localStorage.getItem(STORAGE_KEYS.playbackSpeed) || 1),
     autoFullscreen: localStorage.getItem(STORAGE_KEYS.autoFullscreen) !== "false",
     autoLockSec: Number(localStorage.getItem(STORAGE_KEYS.autoLockSec) || 0),
+    ytPollTimer: null,
+    pendingSeekSec: 0,
 
     query: "",
     hasSearched: false,      // Starts cleanly with 0 videos!
@@ -1211,7 +1217,7 @@
       "emptyState", "emptyTitle", "emptyDesc", "emptyActions", "toastHost",
       // Player Modal
       "playerModal", "theaterDialog", "playerFormatBadge", "playerCategoryBadge",
-      "playerMatchBadge", "playerZoomBtn", "playerZoomLabel", "playerFullscreenBtn", "playerAudioModeBtn", "playerAutoLockSelect",
+      "playerMatchBadge", "playerZoomBtn", "playerZoomLabel", "playerSpeedSelect", "playerFullscreenBtn", "playerAudioModeBtn", "playerAutoLockSelect",
       "playerOfflineBtn", "playerSaveBtn", "playerSaveText", "playerExternalLink",
       "closePlayerBtn", "stageShell", "iframeStage", "stageZoomPad", "stageZoomHud",
       "zoomOutBtn", "zoomResetBtn", "zoomInBtn", "zoomDoneBtn",
@@ -2224,6 +2230,9 @@
     const durationText = video.durationLabel || (video.format === "short" ? "Short" : "Video");
     const matchText = !isOffline && showMatch && video._score ? `${video._score}% match` : "";
     const langTag = isOffline ? (video.mediaType === "audio" ? "Audio" : "Offline File") : (video.lang === "hi" ? "Hindi" : "EN");
+    const prog = state.progressMap && state.progressMap[video.id];
+    const resumeSec = prog && prog.time >= 5 ? Math.floor(prog.time) : 0;
+    const resumePct = prog && prog.duration > 0 ? Math.min(98, Math.max(4, Math.round((prog.time / prog.duration) * 100))) : 0;
 
     const shortBadgeMap = {
       "Exponential Moving Average": "EMA",
@@ -2258,7 +2267,9 @@
           ${escapeHtml(catBadge)}
         </span>
         ${matchText ? `<span class="thumb-match">${escapeHtml(matchText)}</span>` : ""}
+        ${resumeSec > 0 ? `<span class="thumb-resume-badge">Resume ${formatDuration(resumeSec)}</span>` : ""}
         <span class="thumb-duration">${escapeHtml(durationText)}</span>
+        ${resumePct > 0 ? `<div class="thumb-progress-bar"><div class="thumb-progress-fill" style="width:${resumePct}%"></div></div>` : ""}
         <span class="play-hover-btn" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
             <path d="M8 5.5v13l11-6.5-11-6.5Z"/>
@@ -3147,8 +3158,130 @@
     }, { passive: false });
   }
 
+  // === Resume Playback & Playback Speed (0.1x - 16x) ===
+  function getVideoProgress(videoId) {
+    const rec = state.progressMap && state.progressMap[videoId];
+    if (!rec || !Number.isFinite(rec.time) || rec.time < 5) return 0;
+    if (rec.duration > 0 && rec.time >= rec.duration * 0.95) return 0;
+    return Math.floor(rec.time);
+  }
+
+  function saveVideoProgress(videoId, timeSec, durationSec = 0) {
+    if (!videoId || !Number.isFinite(timeSec) || timeSec < 0) return;
+    if (durationSec > 0 && timeSec >= durationSec * 0.95) {
+      if (state.progressMap[videoId]) {
+        delete state.progressMap[videoId];
+        saveJson(STORAGE_KEYS.progress, state.progressMap);
+      }
+      return;
+    }
+    if (timeSec < 5) return;
+    state.progressMap[videoId] = {
+      time: Math.floor(timeSec),
+      duration: Math.floor(durationSec || 0),
+      updatedAt: Date.now()
+    };
+    // Keep most recent 120 video positions
+    const keys = Object.keys(state.progressMap);
+    if (keys.length > 120) {
+      keys.sort((a, b) => (state.progressMap[a].updatedAt || 0) - (state.progressMap[b].updatedAt || 0));
+      for (const k of keys.slice(0, keys.length - 120)) {
+        delete state.progressMap[k];
+      }
+    }
+    saveJson(STORAGE_KEYS.progress, state.progressMap);
+  }
+
+  function postToYtPlayer(func, args = []) {
+    if (!el.iframeStage) return;
+    const iframe = el.iframeStage.querySelector("iframe");
+    if (!iframe || !iframe.contentWindow) return;
+    try {
+      iframe.contentWindow.postMessage(JSON.stringify({ event: "command", func, args }), "*");
+    } catch {
+      // ignore
+    }
+  }
+
+  function stopYtProgressPoll() {
+    if (state.ytPollTimer) {
+      clearInterval(state.ytPollTimer);
+      state.ytPollTimer = null;
+    }
+  }
+
+  function applyPlaybackSpeed(rate, { showNotice = false } = {}) {
+    const clean = Math.max(0.1, Math.min(16, Number(rate) || 1));
+    state.playbackSpeed = clean;
+    localStorage.setItem(STORAGE_KEYS.playbackSpeed, String(clean));
+    if (el.playerSpeedSelect) {
+      el.playerSpeedSelect.value = String(clean);
+    }
+
+    const mediaEl = el.iframeStage && el.iframeStage.querySelector("video, audio");
+    if (mediaEl) {
+      try {
+        mediaEl.playbackRate = clean;
+        if (showNotice) toast(`Speed: ${clean}x`);
+      } catch {
+        // ignore
+      }
+      return;
+    }
+
+    // YouTube IFrame API supports 0.25x - 2x
+    postToYtPlayer("setPlaybackRate", [clean]);
+    if (showNotice) {
+      if (clean < 0.25 || clean > 2) {
+        toast(`YouTube 0.25x–2x support karta hai (Offline Vault mein ${clean}x full chalta hai)`);
+      } else {
+        toast(`Speed: ${clean}x`);
+      }
+    }
+  }
+
+  function setupYouTubeBridge() {
+    window.addEventListener("message", (event) => {
+      if (!state.activeVideo || state.activeVideo.isOfflineLocal) return;
+      if (typeof event.origin === "string" && !event.origin.includes("youtube")) return;
+      let data = event.data;
+      if (typeof data === "string") {
+        try {
+          data = JSON.parse(data);
+        } catch {
+          return;
+        }
+      }
+      if (!data || typeof data !== "object") return;
+
+      if (data.event === "onReady") {
+        if (state.pendingSeekSec >= 5) {
+          postToYtPlayer("seekTo", [state.pendingSeekSec, true]);
+          state.pendingSeekSec = 0;
+        }
+        if (state.playbackSpeed !== 1) {
+          postToYtPlayer("setPlaybackRate", [state.playbackSpeed]);
+        }
+        return;
+      }
+
+      if (data.event === "infoDelivery" && data.info) {
+        const info = data.info;
+        if (typeof info.currentTime === "number") {
+          const dur = typeof info.duration === "number" ? info.duration : (state.activeVideo.durationSec || 0);
+          saveVideoProgress(state.activeVideo.id, info.currentTime, dur);
+        }
+        if (info.playerState === 0 && state.activeVideo) {
+          // Ended
+          saveVideoProgress(state.activeVideo.id, 999999, 999999);
+        }
+      }
+    });
+  }
+
   // Focus Theater Player Modal
   async function openPlayer(video, queuePool = [], { userGesture = false } = {}) {
+    stopYtProgressPoll();
     if (state.activeObjectUrl) {
       URL.revokeObjectURL(state.activeObjectUrl);
       state.activeObjectUrl = null;
@@ -3160,6 +3293,9 @@
     resetStageZoom();
     if (!video.isOfflineLocal) recordHistory(video);
     updateMediaSession(video);
+
+    const savedResumeSec = getVideoProgress(video.id);
+    state.pendingSeekSec = savedResumeSec;
 
     el.playerFormatBadge.textContent = video.isOfflineLocal
       ? (video.mediaType === "audio" ? "Offline Audio" : "Offline Video")
@@ -3204,6 +3340,31 @@
         } else {
           el.iframeStage.innerHTML = `<video controls autoplay playsinline src="${url}"></video>`;
         }
+        const mediaEl = el.iframeStage.querySelector("video, audio");
+        if (mediaEl) {
+          mediaEl.addEventListener("loadedmetadata", () => {
+            if (savedResumeSec >= 5 && (!mediaEl.duration || savedResumeSec < mediaEl.duration * 0.95)) {
+              mediaEl.currentTime = savedResumeSec;
+            }
+            if (state.playbackSpeed !== 1) {
+              try { mediaEl.playbackRate = state.playbackSpeed; } catch {}
+            }
+          });
+          let lastSavedAt = 0;
+          mediaEl.addEventListener("timeupdate", () => {
+            const now = Date.now();
+            if (now - lastSavedAt >= 1500) {
+              lastSavedAt = now;
+              saveVideoProgress(video.id, mediaEl.currentTime, mediaEl.duration || 0);
+            }
+          });
+          mediaEl.addEventListener("pause", () => {
+            saveVideoProgress(video.id, mediaEl.currentTime, mediaEl.duration || 0);
+          });
+          mediaEl.addEventListener("ended", () => {
+            saveVideoProgress(video.id, mediaEl.duration || 999999, mediaEl.duration || 999999);
+          });
+        }
       } catch {
         el.iframeStage.innerHTML = `<div style="padding:24px;color:#fff;font-size:13px;">Could not load offline file.</div>`;
       }
@@ -3212,8 +3373,40 @@
       const originParam = location.origin && location.origin.startsWith("http")
         ? `&origin=${encodeURIComponent(location.origin)}`
         : "";
-      const embedSrc = `https://www.youtube-nocookie.com/embed/${video.id}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&enablejsapi=1&autoplay=1${originParam}`;
+      const startParam = savedResumeSec >= 5 ? `&start=${savedResumeSec}` : "";
+      const embedSrc = `https://www.youtube-nocookie.com/embed/${video.id}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&enablejsapi=1&autoplay=1${startParam}${originParam}`;
       el.iframeStage.innerHTML = `<iframe src="${embedSrc}" title="${escapeHtml(video.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+      const iframe = el.iframeStage.querySelector("iframe");
+      if (iframe) {
+        iframe.addEventListener("load", () => {
+          try {
+            iframe.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*");
+          } catch {
+            // ignore
+          }
+        });
+      }
+      state.ytPollTimer = setInterval(() => {
+        if (!state.activeVideo || state.activeVideo.isOfflineLocal) {
+          stopYtProgressPoll();
+          return;
+        }
+        try {
+          const ifr = el.iframeStage && el.iframeStage.querySelector("iframe");
+          if (ifr && ifr.contentWindow) {
+            ifr.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*");
+          }
+        } catch {
+          // ignore
+        }
+      }, 2000);
+    }
+
+    if (el.playerSpeedSelect) {
+      el.playerSpeedSelect.value = String(state.playbackSpeed || 1);
+    }
+    if (savedResumeSec >= 5) {
+      toast(`Resuming from ${formatDuration(savedResumeSec)}`);
     }
 
     syncPlayerSaveBtn(video.id);
@@ -3263,6 +3456,7 @@
   }
 
   function closePlayer() {
+    stopYtProgressPoll();
     clearAutoLockTimer();
     exitFullscreenUnlock();
     state.activeVideo = null;
@@ -3276,6 +3470,7 @@
       state.activeObjectUrl = null;
     }
     document.body.style.overflow = "";
+    render();
   }
 
   // Settings Modal
@@ -3601,6 +3796,11 @@
       e.stopPropagation();
       exitFullscreenUnlock();
     });
+    if (el.playerSpeedSelect) {
+      el.playerSpeedSelect.addEventListener("change", () => {
+        applyPlaybackSpeed(el.playerSpeedSelect.value, { showNotice: true });
+      });
+    }
     el.playerAudioModeBtn.addEventListener("click", () => {
       setAudioFocusMode(!state.audioFocusActive);
     });
@@ -3785,6 +3985,7 @@
     el.clearSearchBtn.hidden = !state.query;
     if (el.heroSearchInput) el.heroSearchInput.value = state.query;
     bindEvents();
+    setupYouTubeBridge();
     render();
     loadOfflineVaultMeta();
     setupPwa();
