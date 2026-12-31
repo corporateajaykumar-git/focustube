@@ -68,6 +68,7 @@
       openYoutube: "Open on YouTube",
       fullscreenBtn: "Rotate Fullscreen",
       audioFocusBtn: "Black Lock",
+      zoomDoneBtn: "Done",
       offlineBtn: "Offline",
       notesLabel: "Focus Notes",
       sameTopicQueue: "More on This Topic",
@@ -129,6 +130,7 @@
       openYoutube: "YouTube par Kholen",
       fullscreenBtn: "Rotate Full",
       audioFocusBtn: "Black Lock",
+      zoomDoneBtn: "Done",
       offlineBtn: "Offline / DL",
       notesLabel: "Study Notes",
       sameTopicQueue: "Isi Topic Ke Aur Videos",
@@ -1167,6 +1169,10 @@
     unlockTapTimer: null,
     autoLockTimer: null,
     activeObjectUrl: null,
+    zoomTouchMode: false,
+    zoomScale: 1,
+    zoomPanX: 0,
+    zoomPanY: 0,
 
     liveResults: [],
     liveRelatedGroups: [],
@@ -1205,9 +1211,11 @@
       "emptyState", "emptyTitle", "emptyDesc", "emptyActions", "toastHost",
       // Player Modal
       "playerModal", "theaterDialog", "playerFormatBadge", "playerCategoryBadge",
-      "playerMatchBadge", "playerFullscreenBtn", "playerAudioModeBtn", "playerAutoLockSelect",
+      "playerMatchBadge", "playerZoomBtn", "playerZoomLabel", "playerFullscreenBtn", "playerAudioModeBtn", "playerAutoLockSelect",
       "playerOfflineBtn", "playerSaveBtn", "playerSaveText", "playerExternalLink",
-      "closePlayerBtn", "stageShell", "iframeStage", "fsStageControls", "fsPocketLockBtn",
+      "closePlayerBtn", "stageShell", "iframeStage", "stageZoomPad", "stageZoomHud",
+      "zoomOutBtn", "zoomResetBtn", "zoomInBtn", "zoomDoneBtn",
+      "fsStageControls", "fsZoomBtn", "fsZoomLabel", "fsPocketLockBtn",
       "fsExitBtn", "audioFocusCurtain",
       "playerTitle", "playerChannel", "playerDuration",
       "playerLang", "playerDescription", "videoNotesInput", "notesSavedStatus",
@@ -2984,6 +2992,161 @@
     el.offlineOptionsModal.hidden = true;
   }
 
+  // === Touch Video Zoom In / Zoom Out (0.5x - 3.0x) ===
+  function clampZoomPan() {
+    if (!el.stageShell) return;
+    if (state.zoomScale <= 1) {
+      state.zoomPanX = 0;
+      state.zoomPanY = 0;
+      return;
+    }
+    const w = el.stageShell.clientWidth || 320;
+    const h = el.stageShell.clientHeight || 180;
+    const maxX = ((state.zoomScale - 1) * w) / 2;
+    const maxY = ((state.zoomScale - 1) * h) / 2;
+    state.zoomPanX = Math.max(-maxX, Math.min(maxX, state.zoomPanX));
+    state.zoomPanY = Math.max(-maxY, Math.min(maxY, state.zoomPanY));
+  }
+
+  function applyStageZoom(gesturing = false) {
+    if (!el.iframeStage) return;
+    clampZoomPan();
+    el.iframeStage.classList.toggle("is-gesturing", gesturing);
+    el.iframeStage.style.transform =
+      state.zoomScale === 1 && state.zoomPanX === 0 && state.zoomPanY === 0
+        ? ""
+        : `translate3d(${state.zoomPanX.toFixed(1)}px, ${state.zoomPanY.toFixed(1)}px, 0) scale(${state.zoomScale.toFixed(3)})`;
+
+    const pct = `${Math.round(state.zoomScale * 100)}%`;
+    if (el.zoomResetBtn) el.zoomResetBtn.textContent = pct;
+    if (el.playerZoomLabel) {
+      el.playerZoomLabel.textContent = state.zoomScale === 1 ? "Zoom" : pct;
+    }
+    if (el.fsZoomLabel) {
+      el.fsZoomLabel.textContent = state.zoomScale === 1 ? "Zoom" : pct;
+    }
+    if (el.stageZoomHud) {
+      el.stageZoomHud.hidden = !state.zoomTouchMode;
+    }
+  }
+
+  function setStageZoom(nextScale, gesturing = false) {
+    const clamped = Math.max(0.5, Math.min(3.0, Number(nextScale) || 1));
+    state.zoomScale = Math.abs(clamped - 1) < 0.03 ? 1 : clamped;
+    applyStageZoom(gesturing);
+  }
+
+  function setZoomTouchMode(active) {
+    state.zoomTouchMode = Boolean(active);
+    if (el.stageZoomPad) el.stageZoomPad.hidden = !state.zoomTouchMode;
+    if (el.stageZoomHud) el.stageZoomHud.hidden = !state.zoomTouchMode;
+    if (el.playerZoomBtn) {
+      el.playerZoomBtn.classList.toggle("active", state.zoomTouchMode);
+      el.playerZoomBtn.setAttribute("aria-pressed", String(state.zoomTouchMode));
+    }
+    if (el.fsZoomBtn) {
+      el.fsZoomBtn.classList.toggle("active", state.zoomTouchMode);
+      el.fsZoomBtn.setAttribute("aria-pressed", String(state.zoomTouchMode));
+    }
+    applyStageZoom(false);
+  }
+
+  function resetStageZoom() {
+    state.zoomScale = 1;
+    state.zoomPanX = 0;
+    state.zoomPanY = 0;
+    setZoomTouchMode(false);
+  }
+
+  function bindStageZoomGestures() {
+    if (!el.stageZoomPad) return;
+    let pinchStartDist = 0;
+    let pinchStartScale = 1;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let panStartX = 0;
+    let panStartY = 0;
+    let isDragging = false;
+    let lastTapTime = 0;
+
+    const getTouchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+    el.stageZoomPad.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 2) {
+        isDragging = false;
+        pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
+        pinchStartScale = state.zoomScale;
+      } else if (e.touches.length === 1) {
+        const now = Date.now();
+        if (now - lastTapTime < 280) {
+          lastTapTime = 0;
+          if (state.zoomScale > 1.05) {
+            state.zoomPanX = 0;
+            state.zoomPanY = 0;
+            setStageZoom(1, false);
+          } else {
+            setStageZoom(1.8, false);
+          }
+          return;
+        }
+        lastTapTime = now;
+        isDragging = true;
+        dragStartX = e.touches[0].clientX;
+        dragStartY = e.touches[0].clientY;
+        panStartX = state.zoomPanX;
+        panStartY = state.zoomPanY;
+      }
+    }, { passive: true });
+
+    el.stageZoomPad.addEventListener("touchmove", (e) => {
+      if (e.touches.length === 2 && pinchStartDist > 0) {
+        e.preventDefault();
+        const dist = getTouchDist(e.touches[0], e.touches[1]);
+        setStageZoom(pinchStartScale * (dist / pinchStartDist), true);
+      } else if (e.touches.length === 1 && isDragging && state.zoomScale > 1) {
+        e.preventDefault();
+        state.zoomPanX = panStartX + (e.touches[0].clientX - dragStartX);
+        state.zoomPanY = panStartY + (e.touches[0].clientY - dragStartY);
+        applyStageZoom(true);
+      }
+    }, { passive: false });
+
+    const endTouch = (e) => {
+      if (e.touches.length < 2) pinchStartDist = 0;
+      if (e.touches.length === 0) {
+        isDragging = false;
+        applyStageZoom(false);
+      }
+    };
+    el.stageZoomPad.addEventListener("touchend", endTouch, { passive: true });
+    el.stageZoomPad.addEventListener("touchcancel", endTouch, { passive: true });
+
+    // Mouse drag + wheel zoom support on desktop
+    el.stageZoomPad.addEventListener("mousedown", (e) => {
+      isDragging = true;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      panStartX = state.zoomPanX;
+      panStartY = state.zoomPanY;
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!isDragging || !state.zoomTouchMode || state.zoomScale <= 1) return;
+      state.zoomPanX = panStartX + (e.clientX - dragStartX);
+      state.zoomPanY = panStartY + (e.clientY - dragStartY);
+      applyStageZoom(true);
+    });
+    window.addEventListener("mouseup", () => {
+      if (!isDragging) return;
+      isDragging = false;
+      applyStageZoom(false);
+    });
+    el.stageZoomPad.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.15 : -0.15;
+      setStageZoom(state.zoomScale + delta, false);
+    }, { passive: false });
+  }
+
   // Focus Theater Player Modal
   async function openPlayer(video, queuePool = [], { userGesture = false } = {}) {
     if (state.activeObjectUrl) {
@@ -2994,6 +3157,7 @@
     state.activeVideo = video;
     state.currentQueue = queuePool.filter((v) => v.id !== video.id).slice(0, 10);
     setAudioFocusMode(false);
+    resetStageZoom();
     if (!video.isOfflineLocal) recordHistory(video);
     updateMediaSession(video);
 
@@ -3103,6 +3267,7 @@
     exitFullscreenUnlock();
     state.activeVideo = null;
     setAudioFocusMode(false);
+    resetStageZoom();
     notifyAndroidAudioKeepAlive(false, "", false);
     el.playerModal.hidden = true;
     el.iframeStage.innerHTML = ""; // stop playback cleanly
@@ -3387,6 +3552,47 @@
         enterFullscreenRotate(state.activeVideo.format);
       }
     });
+    if (el.playerZoomBtn) {
+      el.playerZoomBtn.addEventListener("click", () => {
+        const next = !state.zoomTouchMode;
+        setZoomTouchMode(next);
+        if (next) toast("Touch Zoom ON — pinch or drag video");
+      });
+    }
+    if (el.fsZoomBtn) {
+      el.fsZoomBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const next = !state.zoomTouchMode;
+        setZoomTouchMode(next);
+      });
+    }
+    if (el.zoomOutBtn) {
+      el.zoomOutBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setStageZoom(state.zoomScale - 0.2, false);
+      });
+    }
+    if (el.zoomInBtn) {
+      el.zoomInBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setStageZoom(state.zoomScale + 0.2, false);
+      });
+    }
+    if (el.zoomResetBtn) {
+      el.zoomResetBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.zoomPanX = 0;
+        state.zoomPanY = 0;
+        setStageZoom(1, false);
+      });
+    }
+    if (el.zoomDoneBtn) {
+      el.zoomDoneBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setZoomTouchMode(false);
+      });
+    }
+    bindStageZoomGestures();
     el.fsPocketLockBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       setAudioFocusMode(true);

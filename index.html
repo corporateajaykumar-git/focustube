@@ -22,7 +22,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=12" />
+  <link rel="stylesheet" href="./styles.css?v=13" />
 </head>
 <body>
   <div class="app-shell">
@@ -476,6 +476,13 @@
           <span class="pill-tag match" id="playerMatchBadge">98% match</span>
         </div>
         <div class="theater-top-actions">
+          <button type="button" class="ghost-btn sm" id="playerZoomBtn" aria-pressed="false" title="Touch Zoom In / Out (0.5x - 3.0x)">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m21 21-4.3-4.3M11 8v6M8 11h6" />
+            </svg>
+            <span id="playerZoomLabel">Zoom</span>
+          </button>
           <button type="button" class="ghost-btn sm" id="playerFullscreenBtn" title="Fullscreen &amp; auto-rotate landscape">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3" />
@@ -533,7 +540,21 @@
         <div class="player-column">
           <div class="stage-shell" id="stageShell">
             <div class="iframe-stage" id="iframeStage"></div>
+            <div class="stage-zoom-pad" id="stageZoomPad" hidden aria-label="Pinch to zoom, drag to move, double tap to toggle zoom"></div>
+            <div class="stage-zoom-hud" id="stageZoomHud" hidden>
+              <button type="button" class="zoom-hud-btn" id="zoomOutBtn" aria-label="Zoom out">−</button>
+              <button type="button" class="zoom-hud-readout" id="zoomResetBtn" title="Reset zoom to 100%">100%</button>
+              <button type="button" class="zoom-hud-btn" id="zoomInBtn" aria-label="Zoom in">+</button>
+              <button type="button" class="zoom-hud-done" id="zoomDoneBtn" data-i18n="zoomDoneBtn">Done</button>
+            </div>
             <div class="fs-stage-controls" id="fsStageControls">
+              <button type="button" class="fs-pill-btn" id="fsZoomBtn" aria-pressed="false" title="Touch Zoom In / Out">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m21 21-4.3-4.3M11 8v6M8 11h6" />
+                </svg>
+                <span id="fsZoomLabel">Zoom</span>
+              </button>
               <button type="button" class="fs-pill-btn" id="fsPocketLockBtn" title="Blackout &amp; 4-tap screen lock">
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <rect x="4" y="11" width="16" height="10" rx="2" />
@@ -788,6 +809,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=12"></script>
+  <script src="./app.js?v=13"></script>
 </body>
 </html>
